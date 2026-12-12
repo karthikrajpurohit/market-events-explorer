@@ -35,6 +35,14 @@ streamlit run streamlit_app.py
 ```
 The prebuilt dataset is in `data/market_events.db`, so the app needs no network.
 
+## Put it online (free public link)
+1. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
+2. Click **Create app**, then **Deploy a public app from GitHub**.
+3. Repository `karthikrajpurohit/market-events-explorer`, branch `main`, main file `streamlit_app.py`.
+4. Optional: set a custom URL such as `market-events-explorer`, then click **Deploy**. The first build takes a few minutes.
+
+The dataset ships in the repo, so the app needs no secrets or API keys. If the repo is private, Streamlit asks for permission to read it.
+
 ## Rebuild the dataset (one time)
 ```bash
 pip install -r requirements-pipeline.txt
@@ -80,6 +88,8 @@ Results from the shipped dataset are in [`docs/validation_report.md`](docs/valid
 ## Project docs
 - [`docs/validation_report.md`](docs/validation_report.md): data and outcome validation
 - [`docs/classification_validation.md`](docs/classification_validation.md): how the event labels were tested (hand labels, dev/test split, confusion matrix)
-- [`docs/video_script.md`](docs/video_script.md): scene-by-scene script for the build video
+- [`docs/walkthrough.mp4`](docs/walkthrough.mp4): 3-minute video from the first prompt to the finished app
+- [`docs/chat_log.md`](docs/chat_log.md): the full prompt and response log
+- [`docs/video_script.md`](docs/video_script.md): scene-by-scene script for recording a narrated version
 ![Cross-Asset & Fed](docs/screenshots/cross_asset_fed.png)
 ![Event Explorer bubbles](docs/screenshots/explorer_bubbles.png)
