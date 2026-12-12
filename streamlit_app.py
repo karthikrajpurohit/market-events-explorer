@@ -152,10 +152,62 @@ with tab2:
         hit = news[news.title.str.contains(q, case=False, na=False)].date.unique()
         table = table[table.date.isin(hit)]
     table = table.sort_values("date", ascending=False)
+
+    # ---- Bubble view: one column per asset, biggest gains at the top, biggest drops at the bottom
+    bub = ev[ev.date.isin(table.date)].copy()
+    picked_date = None
+    if len(bub):
+        bc1, bc2 = st.columns([2, 1])
+        bc1.markdown("**Every event by asset, from biggest gain (top) to biggest drop (bottom)**")
+        yaxis_mode = bc2.radio("Vertical scale", ["Move (%)", "Z-score"], horizontal=True, key="bub_y",
+                               help="Move (%) shows the real size of each day's move. Z-score puts all assets on the same "
+                                    "scale, so a calm asset's shock is as visible as a volatile one's.")
+        cols_order = [a for a in ASSETS.values() if a in bub.asset.unique()]
+        bub["y"] = bub.ret * 100 if yaxis_mode == "Move (%)" else bub.z
+        bub = bub.sort_values(["asset", "y"], ascending=[True, False])
+        # Spread bubbles sideways inside their column so close values don't hide each other.
+        offsets = np.array([0, -0.22, 0.22, -0.11, 0.11, -0.33, 0.33])
+        bub["rank"] = bub.groupby("asset").cumcount()
+        bub["x"] = bub.asset.map({a: i for i, a in enumerate(cols_order)}) + offsets[bub["rank"] % len(offsets)]
+        bfig = go.Figure()
+        for cat in CATS:
+            b = bub[bub.category == cat]
+            if b.empty:
+                continue
+            bfig.add_trace(go.Scatter(
+                x=b.x, y=b.y, mode="markers", name=cat,
+                marker=dict(color=CAT_COLORS[cat], size=(b.z.abs() * 6).clip(10, 38), opacity=0.8,
+                            line=dict(color="white", width=1.5)),
+                customdata=np.stack([b.date.dt.strftime("%Y-%m-%d"), b.asset, b.ret * 100, b.z,
+                                     b.top_headline.fillna("No headline found").str.slice(0, 110)], axis=-1),
+                hovertemplate="<b>%{customdata[1]} · %{customdata[0]}</b><br>Move %{customdata[2]:+.1f}% "
+                              "(z = %{customdata[3]:.1f})<br>" + cat + "<br>%{customdata[4]}<extra></extra>"))
+        # Label the single biggest gain and drop in each column.
+        ann = []
+        for a in cols_order:
+            ba = bub[bub.asset == a]
+            for r, pos in ((ba.iloc[0], "top"), (ba.iloc[-1], "bottom")):
+                ann.append(dict(x=r.x, y=r.y, text=f"{r.date:%b %d, %Y}", showarrow=False, font=dict(size=11, color="#555555"),
+                                yshift=22 if pos == "top" else -22))
+        bfig.add_hline(y=0, line_color="#999999", line_width=1)
+        bfig.update_layout(
+            height=600, margin=dict(l=10, r=10, t=40, b=50), plot_bgcolor="white", annotations=ann,
+            legend=dict(orientation="h", yanchor="top", y=-0.03, x=0, title_text="Category: "), dragmode=False,
+            xaxis=dict(tickmode="array", tickvals=list(range(len(cols_order))), ticktext=cols_order, side="top",
+                       range=[-0.6, len(cols_order) - 0.4], showgrid=False, tickfont=dict(size=14)),
+            yaxis=dict(title=yaxis_mode, gridcolor="#eeeeee", zeroline=False))
+        for i in range(1, len(cols_order)):
+            bfig.add_vline(x=i - 0.5, line_color="#e5e5e5", line_width=1)
+        chosen = st.plotly_chart(bfig, width="stretch", on_select="rerun", selection_mode="points", key="bubbles")
+        pts = chosen.selection.points if chosen and chosen.selection else []
+        if pts:
+            picked_date = pd.Timestamp(pts[0]["customdata"][0])
+        st.caption("Bubble size = how unusual the move was (z-score). Click a bubble to open that day below; hover for the headline.")
+
     show = table.assign(Date=table.date.dt.strftime("%Y-%m-%d"), Move=table.lead_ret * 100,
                         Z=table.lead_z.round(1))[["Date", "category", "lead_asset", "Move", "top_headline", "Z", "trigger_assets"]]
     show.columns = ["Date", "Category", "Lead asset", "Move", "Top headline", "Z", "All assets flagged"]
-    st.caption(f"{len(show)} event days. Click a row to see its headlines and sector moves.")
+    st.caption(f"{len(show)} event days. Click a row (or a bubble above) to see its headlines and sector moves.")
     left, right = st.columns([1.5, 1])
     with left:
         sel = st.dataframe(show, hide_index=True, width="stretch", height=520,
@@ -172,7 +224,10 @@ with tab2:
         if not len(table):
             st.info("No events match the filters.")
         else:
-            pick = table.iloc[rows[0]] if rows else table.iloc[0]
+            if picked_date is not None and (table.date == picked_date).any():
+                pick = table[table.date == picked_date].iloc[0]
+            else:
+                pick = table.iloc[rows[0]] if rows else table.iloc[0]
             d = pick.date
             st.subheader(f"{d:%b %d, %Y}")
             st.markdown(f"<span style='background:{CAT_COLORS[pick.category]}22;border:1px solid {CAT_COLORS[pick.category]};"
@@ -199,8 +254,8 @@ with tab2:
 # ---------------- Tab 3: sector impact
 with tab3:
     mc1, mc2 = st.columns(2)
-    metric = mc1.radio("Metric", ["Average excess return (%)", "Hit rate (% of events beating S&P 500)"], horizontal=True)
-    direction = mc2.radio("Market direction", ["All events", "Sell-offs", "Rallies"], horizontal=True,
+    metric = mc1.radio("Metric", ["Average excess return (%)", "Hit rate (% of events beating S&P 500)"], horizontal=True, key="metric")
+    direction = mc2.radio("Market direction", ["All events", "Sell-offs", "Rallies"], horizontal=True, key="direction",
                           help="Sell-offs: S&P 500 fell from the day before to the day after the event. "
                                "Defensive sectors tend to win sell-offs and lose rallies.")
     if direction != "All events":
@@ -311,7 +366,7 @@ with tab5:
     st.caption(f"{(chg.type == 'Hike').sum()} hikes and {(chg.type == 'Cut').sum()} cuts between Dec 2022 and Dec 2026. "
                "Source: St. Louis Fed (FRED).")
 
-    horizon = st.radio("Measure the move over", ["Announcement day", "5 trading days after"], horizontal=True)
+    horizon = st.radio("Measure the move over", ["Announcement day", "5 trading days after"], horizontal=True, key="horizon")
     study = []
     for _, c in chg.iterrows():
         row = {"Announced": c.announced.date(), "Decision": f"{c.type} {abs(c.move_bp):.0f} bp", "type": c.type}
@@ -344,7 +399,7 @@ with tab5:
 
     st.divider()
     st.subheader("Correlations between the assets and interest rates")
-    freq = st.radio("Compare", ["Weekly changes", "Monthly changes", "Daily changes"], horizontal=True,
+    freq = st.radio("Compare", ["Weekly changes", "Monthly changes", "Daily changes"], horizontal=True, key="freq",
                     help="Correlation runs from -1 (always move opposite) to +1 (always move together). 0 means no link.")
     rule = {"Daily changes": None, "Weekly changes": "W-FRI", "Monthly changes": "ME"}[freq]
     lv = _wide[list(ASSETS)].rename(columns=ASSETS)

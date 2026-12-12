@@ -6,7 +6,7 @@ A lightweight Streamlit app that shows which news events moved the **S&P 500, Bi
 | Tab | What it shows |
 | --- | --- |
 | Market Timeline | Price index per asset with event markers coloured by category; hover for the move and top headline |
-| Event Explorer | Searchable table of event days; detail panel with headlines and sector bars |
+| Event Explorer | Bubble chart with one column per asset, events sorted from biggest gain to biggest drop (click a bubble to open it); searchable table of event days; detail panel with headlines and sector bars |
 | Sector Impact | Heatmap of average sector return vs the S&P 500 by event category; top 3 sectors per category |
 | Cross-Asset & Fed | 4x4 matrix of news category x asset (up vs down days and net effect), Fed rate hikes and cuts with each asset's reaction, and correlations among the assets and with interest rates |
 | Method & Data | How the dataset was built, and its limits |
@@ -74,3 +74,4 @@ Results from the shipped dataset are in [`docs/validation_report.md`](docs/valid
 - [`docs/validation_report.md`](docs/validation_report.md): data and outcome validation
 - [`docs/video_script.md`](docs/video_script.md): scene-by-scene script for the build video
 ![Cross-Asset & Fed](docs/screenshots/cross_asset_fed.png)
+![Event Explorer bubbles](docs/screenshots/explorer_bubbles.png)
