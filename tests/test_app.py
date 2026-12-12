@@ -1,0 +1,53 @@
+"""Smoke tests: the app renders every tab and survives common filter changes."""
+from pathlib import Path
+from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).resolve().parent.parent / "streamlit_app.py")
+
+
+def run(at=None):
+    at = at or AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def test_renders_all_tabs():
+    at = run()
+    assert [t.label for t in at.tabs] == ["Market Timeline", "Event Explorer", "Sector Impact", "Method & Data"]
+    assert at.metric[0].value.isdigit() and int(at.metric[0].value) > 50
+
+
+def test_single_category_filter():
+    at = run()
+    at.sidebar.multiselect[1].set_value(["Government policy"]).run()
+    assert not at.exception
+
+
+def test_high_threshold_and_one_asset():
+    at = run()
+    at.sidebar.slider[0].set_value(4.0).run()
+    at.sidebar.multiselect[0].set_value(["Gold"]).run()
+    assert not at.exception
+
+
+def test_empty_filters_do_not_crash():
+    at = run()
+    at.sidebar.multiselect[0].set_value([]).run()
+    at.sidebar.multiselect[1].set_value([]).run()
+    assert not at.exception
+
+
+def test_search_and_hit_rate():
+    at = run()
+    at.text_input[0].set_value("tariff").run()
+    at.radio[0].set_value("Hit rate (% of events beating S&P 500)").run()
+    assert not at.exception
+
+
+def test_direction_split():
+    at = run()
+    at.radio[1].set_value("Sell-offs").run()
+    assert not at.exception
+    at.radio[1].set_value("Rallies").run()
+    assert not at.exception

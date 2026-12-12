@@ -1,0 +1,61 @@
+# Market Events Explorer
+
+A lightweight Streamlit app that shows which news events moved the **S&P 500, Bitcoin, Ethereum and gold** over the last four years (Dec 2022 to Dec 2026), sorts those events into **federal government policy, court or litigation outcomes, world events and other public events**, and ranks which of the **11 S&P 500 sectors** gained most from each kind of event, leaving out moves near company earnings reports.
+
+## Screens
+| Tab | What it shows |
+| --- | --- |
+| Market Timeline | Price index per asset with event markers coloured by category; hover for the move and top headline |
+| Event Explorer | Searchable table of event days; detail panel with headlines and sector bars |
+| Sector Impact | Heatmap of average sector return vs the S&P 500 by event category; top 3 sectors per category |
+| Method & Data | How the dataset was built, and its limits |
+
+## Stack
+Streamlit · pandas · SQLite · Plotly · yfinance (prices, earnings dates) · GDELT GKG 2.0 bulk files (news). Everything is free; no API keys.
+
+## Run the app
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+The prebuilt dataset is in `data/market_events.db`, so the app needs no network.
+
+## Rebuild the dataset (one time)
+```bash
+pip install -r requirements-pipeline.txt
+cd pipeline
+python fetch_prices.py     # 1. daily closes for 15 tickers
+python detect_events.py    # 2. z-score event days (|z| >= 2.5 vs prior 60 days)
+python fetch_news.py       # 3. GDELT headlines from bulk GKG files, day before + day of (~8 min)
+python fetch_earnings.py   # 4. earnings dates for each sector ETF's top 5 holdings
+python classify.py         # 5. keyword classification into 4 categories
+python sector_impact.py    # 6. sector excess returns, earnings windows excluded
+```
+Settings (dates, tickers, thresholds) live in `pipeline/config.py`.
+
+## Method
+1. **Event days:** daily return z-score against the previous 60 trading days; |z| of 2.5 or more on any of the four assets.
+2. **News:** up to 10 English GDELT headlines per event day, from the day before and the day of.
+3. **Classification:** weighted keyword rules per category; a day takes the most common specific label.
+4. **Earnings filter:** a sector is skipped for an event if any of its top 5 holdings reported within 2 trading days.
+5. **Sector winners:** sector ETF return minus S&P 500 return, from the close before to the close after the event.
+
+## Limits
+Same-day news shows correlation, not proof of cause. Keyword labels can be wrong, so every headline is shown. Top-5 holdings are a fixed recent snapshot.
+
+## Tests and validation
+```bash
+pip install pytest
+pytest -q tests                 # app renders every tab and survives filter changes
+cd pipeline && python validate.py   # data and outcome checks -> docs/validation_report.md
+```
+Results from the shipped dataset are in [`docs/validation_report.md`](docs/validation_report.md): prices match published closes, 120 of 121 event days have headlines, labels agree with a manual review on about 80% of days, and sector moves match finance expectations on all 5 textbook events checked.
+
+## Screenshots
+![Market Timeline](docs/screenshots/timeline.png)
+![Event Explorer](docs/screenshots/explorer.png)
+![Sector Impact](docs/screenshots/sector_impact.png)
+
+## Project docs
+- [`docs/validation_report.md`](docs/validation_report.md): data and outcome validation
+- [`docs/video_script.md`](docs/video_script.md): scene-by-scene script for the build video
