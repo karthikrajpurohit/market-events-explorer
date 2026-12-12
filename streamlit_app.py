@@ -72,7 +72,125 @@ if excl:
 st.title("Market Events Explorer")
 st.caption("Which news moved the S&P 500, Bitcoin, Ethereum and gold, Dec 2022 to Dec 2026, "
            "and which S&P 500 sectors gained most.")
-tab1, tab2, tab3, tab5, tab4 = st.tabs(["Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"])
+tab0, tab1, tab2, tab3, tab5, tab4 = st.tabs(["Summary", "Market Timeline", "Event Explorer", "Sector Impact",
+                                              "Cross-Asset & Fed", "Method & Data"])
+
+# ---------------- Tab 0: summary
+with tab0:
+    st.subheader("How stable is each asset when news hits?")
+    st.caption("Stability = how big an asset's move is on event days compared with its own normal day. "
+               "1.0x means the news barely moved it; 3.0x means it moved three times more than usual. "
+               "Uses every event day in the current filters.")
+    sx = rets[rets.date.isin(ev_days.date)].merge(ev_days[["date", "category"]], on="date")
+    sx = sx[sx.asset.isin(asset_sel)].assign(absz=lambda d: d.z.abs(), absret=lambda d: d.ret.abs() * 100)
+    if sx.empty:
+        st.info("No events match the filters.")
+    else:
+        a_order = [a for a in ASSETS.values() if a in sx.asset.unique()]
+        c_order = [c for c in CATS if c in sx.category.unique()]
+        overall = sx.groupby("asset").agg(shock=("absz", "mean"), move=("absret", "mean"),
+                                          up=("ret", lambda r: (r > 0).mean() * 100), worst=("ret", lambda r: r.min() * 100),
+                                          n=("ret", "size")).reindex(a_order)
+        k = st.columns(len(a_order))
+        for col, a in zip(k, a_order):
+            o = overall.loc[a]
+            col.metric(a, f"{o.shock:.1f}x normal", f"avg move ±{o.move:.1f}%, worst {o.worst:.1f}%", delta_color="off")
+
+        cell = sx.groupby(["category", "asset"]).agg(shock=("absz", "mean"), move=("absret", "mean"),
+                                                     sd=("ret", lambda r: r.std() * 100),
+                                                     up=("ret", lambda r: (r > 0).mean() * 100),
+                                                     worst=("ret", lambda r: r.min() * 100), best=("ret", lambda r: r.max() * 100),
+                                                     n=("ret", "size"))
+        grid = cell.shock.unstack("asset").reindex(index=c_order, columns=a_order)
+        ngrid = cell.n.unstack("asset").reindex(index=c_order, columns=a_order)
+        mgrid = cell.move.unstack("asset").reindex(index=c_order, columns=a_order)
+        txt = [[(f"<b>{grid.iat[i, j]:.1f}x</b><br>±{mgrid.iat[i, j]:.1f}% avg<br>{int(ngrid.iat[i, j])} days"
+                 + (" · few" if ngrid.iat[i, j] < 8 else "")) if pd.notna(grid.iat[i, j]) else ""
+                for j in range(len(a_order))] for i in range(len(c_order))]
+        sfig = go.Figure(go.Heatmap(
+            z=grid.values, x=a_order, y=c_order, text=txt, texttemplate="%{text}", textfont=dict(size=13),
+            colorscale=[[0, "#cce3fd"], [0.5, "#519ced"], [1, "#0e3d7e"]], zmin=1, zmax=max(3.0, float(np.nanmax(grid.values))),
+            xgap=3, ygap=3, colorbar=dict(title="Move vs<br>normal day"), hoverinfo="skip"))
+        sfig.update_layout(height=430, margin=dict(l=10, r=10, t=10, b=10))
+        sfig.update_yaxes(autorange="reversed")
+        sfig.update_xaxes(side="top", tickfont=dict(size=14))
+        st.plotly_chart(sfig, width="stretch")
+        st.caption("Lighter = more stable. Darker = that kind of news shakes the asset more than usual. "
+                   "Cells marked 'few' rest on fewer than 8 days.")
+
+        with st.expander("Stability details: spread, up/down share, best and worst day"):
+            det = cell.reset_index().rename(columns={
+                "category": "Category", "asset": "Asset", "shock": "Move vs normal (x)", "move": "Avg size of move (%)",
+                "sd": "Spread of moves (std, %)", "up": "Up days (%)", "worst": "Worst day (%)", "best": "Best day (%)", "n": "Days"})
+            st.dataframe(det.round(2), hide_index=True, width="stretch")
+
+        # Sell-off behaviour: how each asset moved on event days when the S&P 500 fell hard.
+        wide_ev = sx.pivot_table(index="date", columns="asset", values="ret")
+        st.markdown("**When stocks sold off hard (S&P 500 down 1.5% or more on an event day), what did the others do?**")
+        so = wide_ev[wide_ev.get("S&P 500", pd.Series(dtype=float)) < -0.015] if "S&P 500" in wide_ev else wide_ev.iloc[0:0]
+        ra = wide_ev[wide_ev.get("S&P 500", pd.Series(dtype=float)) > 0.015] if "S&P 500" in wide_ev else wide_ev.iloc[0:0]
+        if len(so):
+            pf = go.Figure()
+            pf.add_trace(go.Bar(x=a_order, y=[so[a].mean() * 100 if a in so else np.nan for a in a_order],
+                                name=f"Sell-off days ({len(so)})", marker_color=NEG, hovertemplate="%{x}: %{y:+.2f}%<extra></extra>"))
+            if len(ra):
+                pf.add_trace(go.Bar(x=a_order, y=[ra[a].mean() * 100 if a in ra else np.nan for a in a_order],
+                                    name=f"Rally days ({len(ra)})", marker_color=POS, hovertemplate="%{x}: %{y:+.2f}%<extra></extra>"))
+            pf.update_layout(barmode="group", height=300, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white",
+                             yaxis_title="Average move (%)", legend=dict(orientation="h", y=1.12, x=0))
+            pf.update_yaxes(gridcolor="#eeeeee", zerolinecolor="#999999")
+            st.plotly_chart(pf, width="stretch")
+
+        # ---- Inferences, written from the numbers above so they stay true under any filter
+        st.subheader("Inferences")
+        notes = []
+        most, least = overall.shock.idxmin(), overall.shock.idxmax()
+        notes.append(f"**{most} is the most stable asset when news breaks**: on event days it moves {overall.shock[most]:.1f}x its "
+                     f"normal day, against {overall.shock[least]:.1f}x for **{least}**, the least stable.")
+        if {"Bitcoin", "S&P 500"} <= set(a_order):
+            ratio = overall.move["Bitcoin"] / overall.move["S&P 500"]
+            notes.append(f"In plain % terms crypto swings far more: Bitcoin's average event-day move (±{overall.move['Bitcoin']:.1f}%) "
+                         f"is about {ratio:.0f}x the S&P 500's (±{overall.move['S&P 500']:.1f}%)"
+                         + (f", and Ethereum's is ±{overall.move['Ethereum']:.1f}%." if "Ethereum" in a_order else "."))
+        cat_shock = sx.groupby("category").absz.mean().reindex(c_order)
+        cat_n = sx.groupby("category").date.nunique().reindex(c_order)
+        big_cat = cat_shock.idxmax()
+        notes.append(f"**{big_cat} news produces the biggest shocks** overall ({cat_shock[big_cat]:.1f}x normal across assets). "
+                     f"**{cat_n.idxmax()}** is the most frequent trigger ({cat_n.max()} of {cat_n.sum()} event days).")
+        sens = []
+        for a in a_order:
+            g = grid[a].where(ngrid[a] >= 8).dropna()
+            if len(g) >= 2 and g.max() - g.min() >= 0.2:
+                sens.append(f"{a} reacts most to **{g.idxmax()}** news ({g.max():.1f}x vs {g.min():.1f}x for {g.idxmin()})")
+        if sens:
+            notes.append("Sensitivity differs by news type: " + "; ".join(sens) + ". "
+                         + "Other assets react about equally to the main news types.")
+        else:
+            notes.append("Among the well-sampled news types, each asset reacts about equally; the asset matters more than the news type.")
+        if len(so) and {"Gold", "S&P 500"} <= set(so.columns) and so.mean().idxmax() == "Gold":
+            g_so, s_so = so["Gold"].mean() * 100, so["S&P 500"].mean() * 100
+            crypto = [a for a in ("Bitcoin", "Ethereum") if a in so.columns]
+            c_txt = ", ".join(f"{a} {so[a].mean() * 100:+.1f}%" for a in crypto)
+            notes.append(f"**Gold held up best in stock sell-offs**: on {len(so)} hard sell-off days the S&P 500 averaged {s_so:+.1f}% "
+                         f"while gold averaged {g_so:+.1f}%" + (f" and crypto fell harder ({c_txt})." if crypto else ".")
+                         + " Gold behaved as a cushion, though it did not reliably rise.")
+            if crypto and abs(s_so) > 0:
+                amp = np.mean([abs(so[a].mean() * 100) for a in crypto]) / abs(s_so)
+                notes.append(f"Crypto amplified stock-market fear: on those days it fell about {amp:.1f}x as much as the S&P 500, "
+                             "so it behaved like a high-risk asset, not a safe haven.")
+        imp_dir = imp.copy()
+        if len(imp_dir):
+            for dname, lbl in (("Sell-offs", "sell-offs"), ("Rallies", "rallies")):
+                t = imp_dir[imp_dir.direction == dname].groupby("sector_label").excess_ret.mean()
+                if len(t):
+                    notes.append(f"Among S&P 500 sectors, **{t.idxmax()}** did best in event-day {lbl} "
+                                 f"({t.max() * 100:+.2f}% vs the index), and **{t.idxmin()}** did worst ({t.min() * 100:+.2f}%).")
+        thin = [c for c in c_order if cat_n[c] < 8]
+        if thin:
+            notes.append(f"Caution: {' and '.join(thin)} {'has' if len(thin) == 1 else 'have'} fewer than 8 event days{'' if len(thin) == 1 else ' each'}, so read their numbers as hints, not findings.")
+        notes.append("These are same-day associations between news and prices, not proof that the news caused the move.")
+        st.markdown("\n".join(f"{i}. {n}" for i, n in enumerate(notes, 1)))
+
 
 # ---------------- Tab 1: timeline
 with tab1:

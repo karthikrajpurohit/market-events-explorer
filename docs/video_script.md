@@ -1,4 +1,4 @@
-# Build video script (about 7 minutes)
+# Build video script (about 7.5 minutes)
 
 Record with OBS Studio (free) or Loom. Use 1080p, one screen, and your microphone. Keep each scene short; cut between scenes.
 
@@ -13,7 +13,8 @@ Record with OBS Studio (free) or Loom. Use 1080p, one screen, and your microphon
 | 7 | 3:45 to 4:30 | `docs/validation_report.md` | "We validated it: prices match published closes, every event day but one has news, labels match my hand labels on well-known events, and sector moves match textbook expectations, like banks falling after Silicon Valley Bank." |
 | 8 | 4:30 to 5:45 | App demo: hover a marker; Event Explorer, click Apr 9 2025; Sector Impact, switch to Sell-offs | "Hovering shows the move and headline. Clicking an event shows all headlines and sector bars. In Sector Impact, defensive sectors like Consumer Staples win sell-offs, while tech wins rallies." |
 | 8b | 5:45 to 6:30 | Prompt asking for the z-score explainer and Fed tab; then the Cross-Asset & Fed tab | "I then asked for a plain-English z-score explanation and a new tab. The 4x4 matrix shows how each kind of news moved each asset; below it are Fed hikes and cuts with each asset's reaction, and correlations with interest rates." |
-| 9 | 6:30 to 6:45 | Method & Data tab | "The method and limits are in the app itself. Thanks for watching." |
+| 8c | 6:30 to 7:15 | Summary tab: stability heatmap, then the Inferences list | "Finally I asked for a summary. The S&P 500 is the most stable asset when news hits, Bitcoin the least. Gold held up best in stock sell-offs, crypto amplified them, and Consumer Staples led sectors on sell-off days." |
+| 9 | 7:15 to 7:30 | Method & Data tab | "The method and limits are in the app itself. Thanks for watching." |
 
 ## Before you record
 1. `pip install -r requirements.txt`, then `streamlit run streamlit_app.py`.

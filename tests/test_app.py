@@ -14,8 +14,9 @@ def run(at=None):
 
 def test_renders_all_tabs():
     at = run()
-    assert [t.label for t in at.tabs] == ["Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"]
-    assert at.metric[0].value.isdigit() and int(at.metric[0].value) > 50
+    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"]
+    ev_metric = [m for m in at.metric if m.label == "Event days"][0]
+    assert int(ev_metric.value) > 50
 
 
 def test_single_category_filter():
@@ -71,4 +72,12 @@ def test_bubble_view_scale_toggle():
     at.radio(key="bub_y").set_value("Z-score").run()
     assert not at.exception
     at.text_input[0].set_value("Fed").run()
+    assert not at.exception
+
+
+def test_summary_inferences_present():
+    at = run()
+    text = " ".join(m.value for m in at.markdown)
+    assert "most stable asset" in text
+    at.sidebar.multiselect[0].set_value(["Bitcoin", "Gold"]).run()
     assert not at.exception

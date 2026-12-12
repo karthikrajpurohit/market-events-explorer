@@ -5,6 +5,7 @@ A lightweight Streamlit app that shows which news events moved the **S&P 500, Bi
 ## Screens
 | Tab | What it shows |
 | --- | --- |
+| Summary | How stable each asset is under each news type (event-day move vs its normal day), sell-off vs rally behaviour, and written inferences generated from the data |
 | Market Timeline | Price index per asset with event markers coloured by category; hover for the move and top headline |
 | Event Explorer | Bubble chart with one column per asset, events sorted from biggest gain to biggest drop (click a bubble to open it); searchable table of event days; detail panel with headlines and sector bars |
 | Sector Impact | Heatmap of average sector return vs the S&P 500 by event category; top 3 sectors per category |
@@ -66,6 +67,7 @@ cd pipeline && python validate.py   # data and outcome checks -> docs/validation
 Results from the shipped dataset are in [`docs/validation_report.md`](docs/validation_report.md): prices match published closes, 120 of 121 event days have headlines, labels agree with a manual review on about 80% of days, and sector moves match finance expectations on all 5 textbook events checked, and Fed rate changes match all 11 published FOMC decisions from Dec 2022 to Dec 2025.
 
 ## Screenshots
+![Summary](docs/screenshots/summary.png)
 ![Market Timeline](docs/screenshots/timeline.png)
 ![Event Explorer](docs/screenshots/explorer.png)
 ![Sector Impact](docs/screenshots/sector_impact.png)
