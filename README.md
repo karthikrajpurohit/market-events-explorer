@@ -14,7 +14,19 @@ A lightweight Streamlit app that shows which news events moved the **S&P 500, Bi
 Streamlit · pandas · SQLite · Plotly · yfinance (prices, earnings dates) · GDELT GKG 2.0 bulk files (news). Everything is free; no API keys.
 
 ## Run the app
+Use a fresh environment so the packages don't clash with older ones (for example in base Anaconda, where an old numpy can break a newer pandas with `numpy.core.multiarray failed to import`).
+
+With Anaconda (Windows: open Anaconda Prompt):
 ```bash
+conda create -n market-events python=3.11 -y
+conda activate market-events
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+Or with plain Python:
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
