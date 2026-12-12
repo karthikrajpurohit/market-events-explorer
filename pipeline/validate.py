@@ -68,6 +68,7 @@ def main():
         news = pd.read_sql("SELECT * FROM headlines", con, parse_dates=["date"])
         earn = pd.read_sql("SELECT * FROM earnings", con, parse_dates=["date"])
         impact = pd.read_sql("SELECT * FROM sector_impact", con, parse_dates=["date"])
+        fed = pd.read_sql("SELECT * FROM fed_rates", con, parse_dates=["date"])
 
     out, verdicts = [], []
 
@@ -159,6 +160,17 @@ def main():
     s_scored = sr[sr.Match != "n/a"]
     check("Sector moves match finance expectations on textbook events", (s_scored.Match == "yes").mean() >= 0.7 if len(s_scored) else False,
           f"{(s_scored.Match == 'yes').sum()} of {len(s_scored)}")
+
+    # ---- H. Fed rate changes vs published FOMC decisions (announcement dates, upper bound after)
+    known_fomc = [("2022-12-14", 4.50), ("2023-02-01", 4.75), ("2023-03-22", 5.00), ("2023-05-03", 5.25),
+                  ("2023-07-26", 5.50), ("2024-09-18", 5.00), ("2024-11-07", 4.75), ("2024-12-18", 4.50),
+                  ("2025-09-17", 4.25), ("2025-10-29", 4.00), ("2025-12-10", 3.75)]
+    t = fed.dropna(subset=["target_upper"]).sort_values("date")
+    ch = t[t.target_upper.diff().fillna(0) != 0]
+    found = {((d - pd.offsets.BDay(1)).strftime("%Y-%m-%d"), round(v, 2)) for d, v in zip(ch.date, ch.target_upper)}
+    hit = sum((d, v) in found for d, v in known_fomc)
+    check("Fed rate changes match published FOMC decisions (Dec 2022 to Dec 2025)", hit == len(known_fomc),
+          f"{hit} of {len(known_fomc)} matched on date and level; {len(ch)} changes in data through Dec 2026")
 
     kept = impact[~impact.earnings_excluded.astype(bool)]
     n_cat = kept.groupby("category").date.nunique()

@@ -8,10 +8,11 @@ A lightweight Streamlit app that shows which news events moved the **S&P 500, Bi
 | Market Timeline | Price index per asset with event markers coloured by category; hover for the move and top headline |
 | Event Explorer | Searchable table of event days; detail panel with headlines and sector bars |
 | Sector Impact | Heatmap of average sector return vs the S&P 500 by event category; top 3 sectors per category |
+| Cross-Asset & Fed | 4x4 matrix of news category x asset (up vs down days and net effect), Fed rate hikes and cuts with each asset's reaction, and correlations among the assets and with interest rates |
 | Method & Data | How the dataset was built, and its limits |
 
 ## Stack
-Streamlit · pandas · SQLite · Plotly · yfinance (prices, earnings dates) · GDELT GKG 2.0 bulk files (news). Everything is free; no API keys.
+Streamlit · pandas · SQLite · Plotly · yfinance (prices, earnings dates) · GDELT GKG 2.0 bulk files (news) · FRED (Fed rates, 2-year yield). Everything is free; no API keys.
 
 ## Run the app
 Use a fresh environment so the packages don't clash with older ones (for example in base Anaconda, where an old numpy can break a newer pandas with `numpy.core.multiarray failed to import`).
@@ -42,6 +43,7 @@ python fetch_news.py       # 3. GDELT headlines from bulk GKG files, day before 
 python fetch_earnings.py   # 4. earnings dates for each sector ETF's top 5 holdings
 python classify.py         # 5. keyword classification into 4 categories
 python sector_impact.py    # 6. sector excess returns, earnings windows excluded
+python fetch_fed.py        # 7. Fed target rate, effective rate, 2-year yield from FRED
 ```
 Settings (dates, tickers, thresholds) live in `pipeline/config.py`.
 
@@ -61,7 +63,7 @@ pip install pytest
 pytest -q tests                 # app renders every tab and survives filter changes
 cd pipeline && python validate.py   # data and outcome checks -> docs/validation_report.md
 ```
-Results from the shipped dataset are in [`docs/validation_report.md`](docs/validation_report.md): prices match published closes, 120 of 121 event days have headlines, labels agree with a manual review on about 80% of days, and sector moves match finance expectations on all 5 textbook events checked.
+Results from the shipped dataset are in [`docs/validation_report.md`](docs/validation_report.md): prices match published closes, 120 of 121 event days have headlines, labels agree with a manual review on about 80% of days, and sector moves match finance expectations on all 5 textbook events checked, and Fed rate changes match all 11 published FOMC decisions from Dec 2022 to Dec 2025.
 
 ## Screenshots
 ![Market Timeline](docs/screenshots/timeline.png)
@@ -71,3 +73,4 @@ Results from the shipped dataset are in [`docs/validation_report.md`](docs/valid
 ## Project docs
 - [`docs/validation_report.md`](docs/validation_report.md): data and outcome validation
 - [`docs/video_script.md`](docs/video_script.md): scene-by-scene script for the build video
+![Cross-Asset & Fed](docs/screenshots/cross_asset_fed.png)

@@ -30,15 +30,20 @@ def load():
         days = pd.read_sql("SELECT * FROM event_days", con, parse_dates=["date"])
         news = pd.read_sql("SELECT * FROM headlines", con, parse_dates=["date"])
         impact = pd.read_sql("SELECT * FROM sector_impact", con, parse_dates=["date"])
+        fed = pd.read_sql("SELECT * FROM fed_rates", con, parse_dates=["date"])
     for df in (days, news, impact):
         df["category"] = df["category"].replace(SHORT)
     impact["sector_label"] = impact.sector.replace(SECTOR_SHORT)
     impact["direction"] = impact.spx_ret.map(lambda r: "Sell-offs" if r < 0 else "Rallies")
     events = events.merge(days[["date", "category", "top_headline"]], on="date", how="left")
-    return prices, rets, events, days, news, impact
+    return prices, rets, events, days, news, impact, fed
 
 
-prices, rets, events, days, news, impact = load()
+prices, rets, events, days, news, impact, fed = load()
+
+# Typical daily move per asset (median of the rolling 60-day standard deviation), used to explain z-scores.
+_wide = prices.pivot(index="date", columns="ticker", values="close")
+TYPICAL = {ASSETS[t]: float(_wide[t].dropna().pct_change().rolling(60).std().median()) for t in ASSETS}
 
 # ---------------- Sidebar filters
 st.sidebar.header("Filters")
@@ -48,8 +53,11 @@ start, end = (pd.Timestamp(d) for d in (date_range if len(date_range) == 2 else 
 asset_sel = st.sidebar.multiselect("Assets", list(ASSETS.values()), default=list(ASSETS.values()))
 cat_sel = st.sidebar.multiselect("Event categories", CATS, default=CATS,
                                  help="Government policy = federal policy or announcements; Court outcome = litigation results.")
-z_min = st.sidebar.slider("Z-score threshold", 2.5, 5.0, 2.5, 0.1,
-                          help="The dataset flags days with |z| of 2.5 or more. Raise it to see only bigger moves.")
+z_min = st.sidebar.slider("How unusual a move must be (z-score)", 2.5, 5.0, 2.5, 0.1,
+                          help="2.5 means the day's move was at least 2.5 times bigger than a typical day for that asset. "
+                               "Raise it to see only the biggest shocks.")
+st.sidebar.caption(f"At {z_min:.1f}: S&P 500 moves of about ±{z_min * TYPICAL['S&P 500']:.1%}, "
+                   f"Bitcoin about ±{z_min * TYPICAL['Bitcoin']:.1%} in a day.")
 excl = st.sidebar.checkbox("Exclude earnings windows", value=True,
                            help="Drop a sector from an event if one of its top 5 holdings reported within 2 trading days.")
 st.sidebar.caption("Prebuilt dataset · prices via Yahoo Finance · news via GDELT")
@@ -64,10 +72,27 @@ if excl:
 st.title("Market Events Explorer")
 st.caption("Which news moved the S&P 500, Bitcoin, Ethereum and gold, Dec 2022 to Dec 2026, "
            "and which S&P 500 sectors gained most.")
-tab1, tab2, tab3, tab4 = st.tabs(["Market Timeline", "Event Explorer", "Sector Impact", "Method & Data"])
+tab1, tab2, tab3, tab5, tab4 = st.tabs(["Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"])
 
 # ---------------- Tab 1: timeline
 with tab1:
+    with st.expander("What counts as an event day? (the z-score, in plain English)"):
+        st.markdown(f"""
+Every asset has a normal amount of daily wiggle. The **z-score** asks: *how many "normal days" big was today's move?*
+
+- We measure normal using the asset's own last 60 trading days, so a calm month and a wild month are judged fairly.
+- **z = 1** is an ordinary day. **z = 2.5** is a move 2.5 times bigger than usual. Textbook statistics say that should happen
+  about 1 day in 80; real markets have more surprises, and in this data it happened about 1 day in {1 / (rets.z.abs() >= 2.5).mean():.0f} per asset.
+- Plus or minus does not matter: a big drop and a big jump both count.
+
+What 2.5 means for each asset on a typical day:
+
+| Asset | Typical daily move | A 2.5 z-score day is about |
+| --- | --- | --- |
+""" + "\n".join(f"| {a} | ±{v:.1%} | ±{2.5 * v:.1%} |" for a, v in TYPICAL.items()) + """
+
+So a 5% Bitcoin day may be ordinary, while a 2% S&P 500 day is news. Use the slider in the sidebar to show only bigger shocks.
+""")
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Event days", f"{ev_days.date.nunique()}")
     spx = ev[ev.asset == "S&P 500"]
@@ -116,7 +141,7 @@ with tab1:
                           plot_bgcolor="white")
         fig.update_xaxes(gridcolor="#eeeeee")
         fig.update_yaxes(gridcolor="#eeeeee")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption("Each marker is an event day for that asset, coloured by news category. Hover for the move and top headline.")
 
 # ---------------- Tab 2: explorer
@@ -133,7 +158,7 @@ with tab2:
     st.caption(f"{len(show)} event days. Click a row to see its headlines and sector moves.")
     left, right = st.columns([1.5, 1])
     with left:
-        sel = st.dataframe(show, hide_index=True, use_container_width=True, height=520,
+        sel = st.dataframe(show, hide_index=True, width="stretch", height=520,
                            on_select="rerun", selection_mode="single-row",
                            column_config={"Date": st.column_config.TextColumn(width="small"),
                                           "Category": st.column_config.TextColumn(width="medium"),
@@ -166,7 +191,7 @@ with tab2:
                 f2.update_layout(title="Sector return vs S&P 500, day before to day after (%)", height=380,
                                  margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white")
                 f2.update_xaxes(gridcolor="#eeeeee", zerolinecolor="#999999")
-                st.plotly_chart(f2, use_container_width=True)
+                st.plotly_chart(f2, width="stretch")
                 st.caption("Grey bars: sector skipped because a top-5 holding reported earnings within 2 trading days.")
             else:
                 st.caption("No sector data: this event fell outside stock trading days at the edge of the data.")
@@ -203,7 +228,7 @@ with tab3:
         heat.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10))
         heat.update_yaxes(autorange="reversed")
         heat.update_xaxes(tickangle=-30)
-        st.plotly_chart(heat, use_container_width=True)
+        st.plotly_chart(heat, width="stretch")
         st.caption("Blue = sector beat the S&P 500 around these events; red = lagged it.")
         st.subheader("Top 3 winning sectors per category")
         cols = st.columns(len(grid.index))
@@ -212,6 +237,144 @@ with tab3:
             top3 = avg[cat].sort_values(ascending=False).head(3)
             col.markdown(f"**{cat}**  \n" + "  \n".join(f"{i}. {s}: {v:+.2f}%" for i, (s, v) in enumerate(top3.items(), 1)))
             col.caption(f"{n.get(cat, 0)} events")
+
+# ---------------- Tab 5: cross-asset and Fed
+with tab5:
+    st.subheader("How each kind of news moved each asset")
+    st.caption("Every event day in the filters, and each asset's move that same day. Stocks and gold don't trade on weekends, "
+               "so weekend events count only for crypto.")
+    ev_ret = rets[rets.date.isin(ev_days.date)].merge(ev_days[["date", "category"]], on="date")
+    ev_ret = ev_ret[ev_ret.asset.isin(asset_sel)]
+    if ev_ret.empty:
+        st.info("No events match the filters.")
+    else:
+        cats = [c for c in CATS if c in ev_ret.category.unique()]
+        assets = [a for a in ASSETS.values() if a in ev_ret.asset.unique()]
+        net = np.full((len(cats), len(assets)), np.nan)
+        text = [["" for _ in assets] for _ in cats]
+        rows_out = []
+        for i, c in enumerate(cats):
+            for j, a in enumerate(assets):
+                r = ev_ret[(ev_ret.category == c) & (ev_ret.asset == a)].ret * 100
+                if r.empty:
+                    continue
+                up, dn = r[r > 0], r[r < 0]
+                strength = up.sum() / abs(dn.sum()) if len(dn) and dn.sum() != 0 else np.inf
+                net[i, j] = r.mean()
+                text[i][j] = (f"▲ {len(up)} days, avg {up.mean():+.1f}%<br>▼ {len(dn)} days, avg {dn.mean():+.1f}%"
+                              f"<br><b>net {r.mean():+.2f}% per event</b>" if len(up) and len(dn) else
+                              f"{len(r)} days, avg {r.mean():+.1f}%") + ("<br><i>few events</i>" if len(r) < 8 else "")
+                rows_out.append({"Category": c, "Asset": a, "Up days": len(up), "Down days": len(dn),
+                                 "Avg up move (%)": round(up.mean(), 2) if len(up) else None,
+                                 "Avg down move (%)": round(dn.mean(), 2) if len(dn) else None,
+                                 "Up vs down strength": round(strength, 2) if np.isfinite(strength) else None,
+                                 "Net avg per event (%)": round(r.mean(), 2)})
+        lim = max(np.nanmax(np.abs(net)), 0.5)
+        mfig = go.Figure(go.Heatmap(z=net, x=assets, y=cats, text=text, texttemplate="%{text}", textfont=dict(size=12),
+                                    colorscale=[[0, NEG], [0.5, MID], [1, POS]], zmin=-lim, zmax=lim, zmid=0, xgap=3, ygap=3,
+                                    colorbar=dict(title="Net avg<br>move %"), hoverinfo="skip"))
+        mfig.update_layout(height=470, margin=dict(l=10, r=10, t=10, b=10))
+        mfig.update_yaxes(autorange="reversed")
+        mfig.update_xaxes(side="top")
+        st.plotly_chart(mfig, width="stretch")
+        st.caption("Blue cells: that kind of news pushed the asset up on balance; red: down. "
+                   "Up vs down strength in the table = total of up moves ÷ total of down moves (above 1 means the good days outweighed the bad). "
+                   "Cells marked 'few events' rest on fewer than 8 days, so read them as hints.")
+        with st.expander("Show the numbers"):
+            st.dataframe(pd.DataFrame(rows_out), hide_index=True, width="stretch")
+
+    st.divider()
+    st.subheader("Fed interest rate changes and what followed")
+    f = fed.sort_values("date").copy()
+    f["target_upper"] = f.target_upper.ffill()
+    eff = f.dropna(subset=["target_upper"])
+    chg = eff[eff.target_upper.diff().fillna(0) != 0].copy()
+    # FRED dates a change on the day it takes effect; the announcement is the previous business day.
+    chg["announced"] = chg.date - pd.offsets.BDay(1)
+    chg["move_bp"] = (eff.target_upper.diff().loc[chg.index] * 100).round()
+    chg["type"] = np.where(chg.move_bp > 0, "Hike", "Cut")
+
+    rfig = go.Figure()
+    rfig.add_trace(go.Scatter(x=f.date, y=f.target_upper, name="Fed target (upper)", line=dict(color="#191919", width=2, shape="hv")))
+    rfig.add_trace(go.Scatter(x=f.date, y=f.yield_2y, name="2-year Treasury yield", line=dict(color="#8a8a8a", width=1.5)))
+    for t, col in (("Hike", NEG), ("Cut", POS)):
+        cc = chg[chg.type == t]
+        rfig.add_trace(go.Scatter(x=cc.announced, y=cc.target_upper, mode="markers", name=f"Rate {t.lower()}",
+                                  marker=dict(color=col, size=11, symbol="triangle-up" if t == "Hike" else "triangle-down",
+                                              line=dict(color="white", width=1.5)),
+                                  customdata=cc.move_bp, hovertemplate="%{x|%b %d, %Y}: %{customdata:+.0f} bp<extra></extra>"))
+    rfig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="Rate (%)", plot_bgcolor="white",
+                       legend=dict(orientation="h", y=1.12, x=0))
+    rfig.update_xaxes(gridcolor="#eeeeee")
+    rfig.update_yaxes(gridcolor="#eeeeee")
+    st.plotly_chart(rfig, width="stretch")
+    st.caption(f"{(chg.type == 'Hike').sum()} hikes and {(chg.type == 'Cut').sum()} cuts between Dec 2022 and Dec 2026. "
+               "Source: St. Louis Fed (FRED).")
+
+    horizon = st.radio("Measure the move over", ["Announcement day", "5 trading days after"], horizontal=True)
+    study = []
+    for _, c in chg.iterrows():
+        row = {"Announced": c.announced.date(), "Decision": f"{c.type} {abs(c.move_bp):.0f} bp", "type": c.type}
+        for t, a in ASSETS.items():
+            s_ = _wide[t].dropna()
+            i = s_.index.searchsorted(c.announced)
+            if i < 1 or i >= len(s_):
+                continue
+            j = i if horizon == "Announcement day" else min(i + 5, len(s_) - 1)
+            row[a] = (s_.iloc[j] / s_.iloc[i - 1] - 1) * 100
+        study.append(row)
+    study = pd.DataFrame(study)
+    if len(study):
+        avg = study.groupby("type")[list(ASSETS.values())].mean()
+        bfig = go.Figure()
+        for t, col in (("Hike", NEG), ("Cut", POS)):
+            if t in avg.index:
+                n_t = int((study.type == t).sum())
+                bfig.add_trace(go.Bar(x=list(ASSETS.values()), y=avg.loc[t].values, name=f"{t}s ({n_t})", marker_color=col,
+                                      hovertemplate="%{x}: %{y:+.2f}%<extra></extra>"))
+        bfig.update_layout(barmode="group", height=320, margin=dict(l=10, r=10, t=30, b=10), plot_bgcolor="white",
+                           yaxis_title="Average move (%)", title=f"Average move after a rate decision ({horizon.lower()})",
+                           legend=dict(orientation="h", y=1.1, x=0.6))
+        bfig.update_yaxes(gridcolor="#eeeeee", zerolinecolor="#999999")
+        st.plotly_chart(bfig, width="stretch")
+        with st.expander("Every rate decision"):
+            st.dataframe(study.drop(columns="type").round(2), hide_index=True, width="stretch",
+                         column_config={a: st.column_config.NumberColumn(format="%+.2f%%") for a in ASSETS.values()})
+        st.caption("Few decisions (about a dozen), so treat these averages as indicative, not proof.")
+
+    st.divider()
+    st.subheader("Correlations between the assets and interest rates")
+    freq = st.radio("Compare", ["Weekly changes", "Monthly changes", "Daily changes"], horizontal=True,
+                    help="Correlation runs from -1 (always move opposite) to +1 (always move together). 0 means no link.")
+    rule = {"Daily changes": None, "Weekly changes": "W-FRI", "Monthly changes": "ME"}[freq]
+    lv = _wide[list(ASSETS)].rename(columns=ASSETS)
+    lv = lv[lv["S&P 500"].notna()].ffill()
+    rates = f.set_index("date")[["effective", "yield_2y"]].ffill().reindex(lv.index).ffill()
+    if rule:
+        lv, rates = lv.resample(rule).last(), rates.resample(rule).last()
+    chgdf = lv.pct_change().join(rates.diff().rename(columns={"effective": "Fed funds rate (change)",
+                                                               "yield_2y": "2-yr yield (change)"})).dropna()
+    corr = chgdf.corr()
+    cfig = go.Figure(go.Heatmap(z=corr.values, x=corr.columns, y=corr.index, zmin=-1, zmax=1, zmid=0,
+                                colorscale=[[0, NEG], [0.5, MID], [1, POS]], text=corr.round(2).values,
+                                texttemplate="%{text}", xgap=2, ygap=2, hovertemplate="%{y} vs %{x}: %{z:.2f}<extra></extra>"))
+    cfig.update_layout(height=430, margin=dict(l=10, r=10, t=10, b=10))
+    cfig.update_yaxes(autorange="reversed")
+    st.plotly_chart(cfig, width="stretch")
+    st.caption(f"Based on {len(chgdf)} {freq.split()[0].lower()} periods. Asset columns are price returns; rate columns are "
+               "changes in the rate. The Fed funds rate changes only at decisions, so its correlations are weak by design; "
+               "the 2-year yield shows the market's day-to-day view of Fed policy.")
+
+    pair = st.selectbox("Rolling 90-day correlation with the S&P 500", ["Bitcoin", "Ethereum", "Gold"])
+    d = _wide[["^GSPC"]].join(_wide[[k for k, v in ASSETS.items() if v == pair]]).dropna().pct_change().dropna()
+    roll = d.iloc[:, 0].rolling(90).corr(d.iloc[:, 1]).dropna()
+    lfig = go.Figure(go.Scatter(x=roll.index, y=roll.values, line=dict(color=POS, width=2),
+                                hovertemplate="%{x|%b %Y}: %{y:.2f}<extra></extra>"))
+    lfig.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white", yaxis=dict(range=[-1, 1]))
+    lfig.update_yaxes(gridcolor="#eeeeee", zerolinecolor="#999999")
+    lfig.update_xaxes(gridcolor="#eeeeee")
+    st.plotly_chart(lfig, width="stretch")
+    st.caption(f"How closely {pair} has moved with the S&P 500 over the previous 90 trading days.")
 
 # ---------------- Tab 4: method
 with tab4:
@@ -223,6 +386,8 @@ with tab4:
 4. **Categories.** Each headline is labelled Government policy (federal policy or announcements), Court outcome (litigation results), World event, or Other public event using transparent keyword rules. Company-earnings headlines are tagged and ignored. The day takes the most common specific label when at least 2 headlines carry it.
 5. **Earnings filter.** A sector is skipped for an event if any of its top 5 holdings reported earnings within 2 trading days.
 6. **Sector winners.** Sector ETF return minus S&P 500 return, from the close before the event to the close after it. Weekend crypto events map to the next stock trading day.
+
+7. **Fed rates.** Fed funds target (upper limit), effective rate and 2-year Treasury yield from the St. Louis Fed (FRED). A rate decision is dated on the business day before FRED shows the new target.
 
 ### Limits
 - Same-day news shows correlation, not proof of cause.

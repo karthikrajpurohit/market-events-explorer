@@ -14,7 +14,7 @@ def run(at=None):
 
 def test_renders_all_tabs():
     at = run()
-    assert [t.label for t in at.tabs] == ["Market Timeline", "Event Explorer", "Sector Impact", "Method & Data"]
+    assert [t.label for t in at.tabs] == ["Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"]
     assert at.metric[0].value.isdigit() and int(at.metric[0].value) > 50
 
 
@@ -50,4 +50,17 @@ def test_direction_split():
     at.radio[1].set_value("Sell-offs").run()
     assert not at.exception
     at.radio[1].set_value("Rallies").run()
+    assert not at.exception
+
+
+def test_cross_asset_tab_controls():
+    at = run()
+    assert "Cross-Asset & Fed" in [t.label for t in at.tabs]
+    for label in ("5 trading days after",):
+        at.radio[2].set_value(label).run()
+        assert not at.exception
+    for label in ("Monthly changes", "Daily changes"):
+        at.radio[3].set_value(label).run()
+        assert not at.exception
+    at.selectbox[0].set_value("Gold").run()
     assert not at.exception

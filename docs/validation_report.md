@@ -15,6 +15,7 @@ Dataset: 16,077 price rows, 121 event days, 1,200 headlines, 1,370 earnings date
 | Earnings dates found for all 55 top holdings (expect about 16 each) | PASS | min 16, median 16 |
 | Labels match hand labels on well-known events | PASS | 7 of 9 (78%) |
 | Sector moves match finance expectations on textbook events | PASS | 5 of 5 |
+| Fed rate changes match published FOMC decisions (Dec 2022 to Dec 2025) | PASS | 11 of 11 matched on date and level; 13 changes in data through Dec 2026 |
 
 ## A. Price coverage
 
