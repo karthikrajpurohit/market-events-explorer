@@ -14,7 +14,7 @@ def run(at=None):
 
 def test_renders_all_tabs():
     at = run()
-    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Method & Data"]
+    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Causation vs Correlation", "Method & Data"]
     ev_metric = [m for m in at.metric if m.label == "Event days"][0]
     assert int(ev_metric.value) > 50
 
@@ -81,3 +81,29 @@ def test_summary_inferences_present():
     assert "most stable asset" in text
     at.sidebar.multiselect[0].set_value(["Bitcoin", "Gold"]).run()
     assert not at.exception
+
+
+def test_causation_tab():
+    at = run()
+    flagged = [m for m in at.metric if m.label == "Don't fit their news"][0]
+    assert int(flagged.value.split()[0]) > 10
+    text = " ".join(m.value for m in at.markdown)
+    assert "Crypto moves are the hardest" in text
+    at.multiselect(key="cc_reasons").set_value(["Safe haven failed"]).run()
+    assert not at.exception
+    assert at.selectbox(key="cc_pick").value.split(" · ")[1] == "Gold"
+    at.sidebar.multiselect[0].set_value(["Gold"]).run()  # tone chart has no assets left
+    assert not at.exception
+
+
+def test_classifier_regressions():
+    """Election, trial-coverage and sports headlines must not be read as court outcomes."""
+    import sys
+    sys.path.insert(0, str(Path(APP).parent / "pipeline"))
+    from classify import classify
+    assert classify("Trump election victory cheers up crypto proponents")[0] == "Other public event"
+    assert classify("Is Republic Services Underperforming the Industrials Sector?")[0] != "Court or litigation outcome"
+    assert classify("Investors deliver a verdict on Donald Trump's economy")[0] != "Court or litigation outcome"
+    assert classify("Judge rules Ripple's XRP is not a security")[0] == "Court or litigation outcome"
+    assert classify("US wins Olympic gold medal in relay")[0] == "Off-topic (excluded)"
+    assert classify("Trump trade war: companies hit by tariffs")[0] == "Federal government policy"

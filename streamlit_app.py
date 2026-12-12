@@ -31,15 +31,16 @@ def load():
         news = pd.read_sql("SELECT * FROM headlines", con, parse_dates=["date"])
         impact = pd.read_sql("SELECT * FROM sector_impact", con, parse_dates=["date"])
         fed = pd.read_sql("SELECT * FROM fed_rates", con, parse_dates=["date"])
-    for df in (days, news, impact):
+        checks = pd.read_sql("SELECT * FROM context_checks", con, parse_dates=["date"])
+    for df in (days, news, impact, checks):
         df["category"] = df["category"].replace(SHORT)
     impact["sector_label"] = impact.sector.replace(SECTOR_SHORT)
     impact["direction"] = impact.spx_ret.map(lambda r: "Sell-offs" if r < 0 else "Rallies")
     events = events.merge(days[["date", "category", "top_headline"]], on="date", how="left")
-    return prices, rets, events, days, news, impact, fed
+    return prices, rets, events, days, news, impact, fed, checks
 
 
-prices, rets, events, days, news, impact, fed = load()
+prices, rets, events, days, news, impact, fed, checks = load()
 
 # Typical daily move per asset (median of the rolling 60-day standard deviation), used to explain z-scores.
 _wide = prices.pivot(index="date", columns="ticker", values="close")
@@ -72,8 +73,8 @@ if excl:
 st.title("Market Events Explorer")
 st.caption("Which news moved the S&P 500, Bitcoin, Ethereum and gold, Dec 2022 to Dec 2026, "
            "and which S&P 500 sectors gained most.")
-tab0, tab1, tab2, tab3, tab5, tab4 = st.tabs(["Summary", "Market Timeline", "Event Explorer", "Sector Impact",
-                                              "Cross-Asset & Fed", "Method & Data"])
+tab0, tab1, tab2, tab3, tab5, tab6, tab4 = st.tabs(["Summary", "Market Timeline", "Event Explorer", "Sector Impact",
+                                                    "Cross-Asset & Fed", "Causation vs Correlation", "Method & Data"])
 
 # ---------------- Tab 0: summary
 with tab0:
@@ -550,20 +551,168 @@ with tab5:
     st.caption(f"How closely {pair} has moved with the S&P 500 over the previous 90 trading days.")
 
 # ---------------- Tab 4: method
+# ---------------- Tab 6: causation vs correlation
+REASONS = {
+    "TONE": ("Moved against the tone of the news", "It rose on mostly bad news, or fell on mostly good news."),
+    "SAFE_HAVEN": ("Safe haven failed", "Gold fell while stocks sold off or world news was bad."),
+    "NO_DRIVER": ("No news about this asset", "Crypto or gold moved alone and no headline mentions it or its usual drivers."),
+    "NO_NEWS": ("No clear catalyst", "No headline matched any news category."),
+    "EARNINGS": ("Earnings, not the labelled event", "Most of the day's headlines were company earnings."),
+    "REVERSED": ("Reversed the next day", "The move was undone the next trading day: noise more than news."),
+}
+with tab6:
+    st.subheader("When the news doesn't explain the move")
+    st.markdown(
+        "The app links each big move to the headlines of the same day. That shows the two happened **together**; "
+        "it does not prove the news **caused** the move. This tab checks each move against its own headlines and "
+        "flags the ones where the story doesn't fit, for example Bitcoin jumping on a day of tariff and war headlines. "
+        "For those days, read the label as *what was in the news*, not *why the price moved*.")
+    ck = checks[checks.date.between(start, end) & checks.asset.isin(asset_sel) & checks.category.isin(cat_sel)
+                & (checks.z.abs() >= z_min)].copy()
+    if ck.empty:
+        st.info("No events match the filters.")
+    else:
+        ck["flagged"] = ck.n_reasons > 0
+        ck["Why it doesn't fit"] = ck.reasons.fillna("").map(
+            lambda r: ", ".join(REASONS[c][0] for c in r.split("|") if c))
+        fl = ck[ck.flagged]
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Big moves checked", len(ck))
+        k2.metric("Don't fit their news", f"{len(fl)} ({len(fl) / len(ck):.0%})")
+        share = ck.groupby("asset").flagged.mean().reindex([a for a in ASSETS.values() if a in ck.asset.unique()])
+        k3.metric("Least explained by news", f"{share.idxmax()} ({share.max():.0%})",
+                  help="The asset with the largest share of its big moves flagged.")
+
+        left, right = st.columns([3, 2])
+        with left:
+            st.markdown("**Headline tone vs the move** (S&P 500, Bitcoin, Ethereum)")
+            st.caption("Each dot is one big move. Right = more good-news headlines, left = more bad-news headlines. "
+                       "Red dots went the opposite way to clearly one-sided news. Grey dots in the shaded corners had mixed news "
+                       "(at least one headline supported the move), so they are not flagged. Gold is left out because it often "
+                       "rises on bad news; it has its own safe-haven check.")
+            sc = ck[ck.asset != "Gold"].copy()
+            if sc.empty:
+                st.info("Pick at least one of S&P 500, Bitcoin or Ethereum.")
+            else:
+                rng = np.random.default_rng(0)
+                sc["against"] = sc.reasons.fillna("").str.contains("TONE")
+                sc["x"] = sc.tone + rng.uniform(-0.3, 0.3, len(sc))
+                sc["y"] = sc.ret * 100
+                xm = max(3.0, float(sc.tone.abs().max()) + 1)
+                ym = max(3.0, float(sc.y.abs().max()) * 1.1)
+                tf = go.Figure()
+                for x0, x1, y0, y1 in [(0, xm, -ym, 0), (-xm, 0, 0, ym)]:
+                    tf.add_shape(type="rect", x0=x0, x1=x1, y0=y0, y1=y1, fillcolor="#fdecec", line_width=0, layer="below")
+                tf.add_annotation(x=xm * 0.95, y=-ym * 0.95, text="good news, price fell", showarrow=False,
+                                  xanchor="right", yanchor="bottom", font=dict(color="#555555", size=11))
+                tf.add_annotation(x=-xm * 0.95, y=ym * 0.95, text="bad news, price rose", showarrow=False,
+                                  xanchor="left", yanchor="top", font=dict(color="#555555", size=11))
+                symbols = {"S&P 500": "circle", "Bitcoin": "diamond", "Ethereum": "square"}
+                for a in [a for a in symbols if a in sc.asset.unique()]:
+                    for flag, col, nm in [(False, "#8a8a8a", "fits or mixed"), (True, NEG, "against the news")]:
+                        d = sc[(sc.asset == a) & (sc.against == flag)]
+                        if d.empty:
+                            continue
+                        tf.add_trace(go.Scatter(
+                            x=d.x, y=d.y, mode="markers", name=f"{a}: {nm}", marker=dict(
+                                color=col, symbol=symbols[a], size=11, line=dict(color="white", width=1.5)),
+                            customdata=np.stack([d.date.dt.strftime("%b %d, %Y"), d.good_news, d.bad_news,
+                                                 d.top_headline.fillna("").str.slice(0, 90)], axis=-1),
+                            hovertemplate=f"<b>{a}</b> %{{customdata[0]}}<br>Move %{{y:+.1f}}%<br>"
+                                          "Good-news headlines %{customdata[1]}, bad-news %{customdata[2]}"
+                                          "<br>%{customdata[3]}<extra></extra>"))
+                tf.add_hline(y=0, line_color="#999999", line_width=1)
+                tf.add_vline(x=0, line_color="#999999", line_width=1)
+                tf.update_layout(height=430, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white",
+                                 xaxis=dict(title="Headline tone (good minus bad headlines)", range=[-xm, xm], gridcolor="#eeeeee", zeroline=False),
+                                 yaxis=dict(title="Move that day (%)", range=[-ym, ym], gridcolor="#eeeeee", zeroline=False),
+                                 legend=dict(orientation="h", y=-0.2))
+                st.plotly_chart(tf, width="stretch")
+        with right:
+            st.markdown("**Why moves were flagged**")
+            st.caption("A move can have more than one reason.")
+            rc = fl.reasons.str.split("|").explode().value_counts()
+            rc = rc.reindex([c for c in REASONS if c in rc.index])
+            if rc.empty:
+                st.info("No flagged moves in the filters.")
+            else:
+                rf = go.Figure(go.Bar(x=rc.values, y=[REASONS[c][0] for c in rc.index], orientation="h",
+                                      marker_color="#ec4647", text=rc.values, textposition="outside",
+                                      customdata=[REASONS[c][1] for c in rc.index],
+                                      hovertemplate="%{y}: %{x}<br>%{customdata}<extra></extra>"))
+                rf.update_layout(height=300, margin=dict(l=10, r=30, t=10, b=10), plot_bgcolor="white",
+                                 yaxis=dict(autorange="reversed"),
+                                 xaxis=dict(gridcolor="#eeeeee", title="Flagged moves", range=[0, rc.max() * 1.25]))
+                st.plotly_chart(rf, width="stretch")
+            st.markdown("**Share of each asset's moves flagged**")
+            st.dataframe(pd.DataFrame({"Asset": share.index, "Flagged": [f"{v:.0%}" for v in share.values],
+                                       "Moves": ck.groupby("asset").size().reindex(share.index).values}),
+                         hide_index=True, width="stretch")
+
+        st.markdown("**What this suggests**")
+        crypto = ck[ck.asset.isin(["Bitcoin", "Ethereum"])]
+        notes = []
+        if len(crypto):
+            notes.append(f"**Crypto moves are the hardest to pin on the news:** {crypto.flagged.mean():.0%} of Bitcoin and "
+                         "Ethereum moves don't fit their headlines, often because the real trigger was crypto-specific "
+                         "(an ETF decision, a liquidation wave, a network upgrade) and didn't make the general news sample.")
+        if "TONE" in rc.index:
+            notes.append(f"**{rc['TONE']} moves went the opposite way to the news.** Markets react to news versus what was "
+                         "expected: a long-awaited ETF approval can trigger selling, and an already-feared lawsuit can mark the bottom.")
+        if "SAFE_HAVEN" in rc.index:
+            notes.append(f"**Gold failed as a safe haven {rc['SAFE_HAVEN']} times.** In sharp sell-offs investors sometimes "
+                         "sell gold to raise cash, so gold falling on a bad day is not caused by the headline.")
+        if "REVERSED" in rc.index:
+            notes.append(f"**{rc['REVERSED']} moves were undone the next day,** which points to positioning or noise "
+                         "rather than news that changed the outlook.")
+        for n in notes:
+            st.markdown(f"- {n}")
+
+        st.markdown("**Flagged moves**")
+        pick = st.multiselect("Show reasons", [REASONS[c][0] for c in REASONS],
+                              default=[REASONS[c][0] for c in REASONS], key="cc_reasons")
+        codes = [c for c in REASONS if REASONS[c][0] in pick]
+        keep = fl.reasons.map(lambda r: any(c in r.split("|") for c in codes)).astype(bool)
+        tbl = fl[keep].sort_values("z", key=abs, ascending=False)
+        st.dataframe(pd.DataFrame({
+            "Date": tbl.date.dt.date, "Asset": tbl.asset, "Move": (tbl.ret * 100).round(1).astype(str) + "%",
+            "News label": tbl.category, "Why it doesn't fit": tbl["Why it doesn't fit"],
+            "What else happened": tbl.note.fillna(""),
+            "Good / bad headlines": tbl.good_news.astype(str) + " / " + tbl.bad_news.astype(str), "Top headline": tbl.top_headline}),
+            hide_index=True, width="stretch")
+        st.caption("'What else happened' is a hand-written note from public reporting, added for well-known events up to mid-2025.")
+
+        if len(tbl):
+            opts = [f"{r.date:%Y-%m-%d} · {r.asset} · {r.ret:+.1%}" for r in tbl.itertuples()]
+            sel = st.selectbox("Look at one flagged move", opts, key="cc_pick")
+            r = tbl.iloc[opts.index(sel)]
+            st.markdown(f"**Why it was flagged:** {r.reason_text}")
+            if r.note:
+                st.markdown(f"**What else happened:** {r.note}")
+            hl = news[news.date == r.date]
+            st.dataframe(hl[["title", "category"]].rename(columns={"title": "Headline", "category": "Category"}),
+                         hide_index=True, width="stretch")
+            st.caption(f"Headline tone: {r.good_news} good-news ({r.good_words or 'none'}), "
+                       f"{r.bad_news} bad-news ({r.bad_words or 'none'}).")
+
+
 with tab4:
     st.markdown("""
 ### How the dataset was built
 1. **Prices.** Daily closes for the S&P 500, the 11 SPDR sector ETFs, Bitcoin, Ethereum and gold futures from Yahoo Finance (Dec 2022 to Dec 2026).
 2. **Event days.** A day counts when an asset's daily return is 2.5 or more standard deviations away from its average over the previous 60 trading days.
 3. **News.** English headlines from GDELT for the day before and the day of each event, filtered to market topics; up to 10 per day.
-4. **Categories.** Each headline is labelled Government policy (federal policy or announcements), Court outcome (litigation results), World event, or Other public event using transparent keyword rules. Company-earnings headlines are tagged and ignored. The day takes the most common specific label when at least 2 headlines carry it.
+4. **Categories.** Each headline is labelled Government policy (federal policy or announcements), Court outcome (lawsuits and rulings), World event, or Other public event (elections, scandals, outages, AI news...) using transparent keyword rules. Company-earnings and sports headlines are tagged and ignored. The day takes the most common label when at least 2 headlines carry it.
+   *Validated* against 41 hand-labelled days with a dev/test split: accuracy on the held-out half rose from 70% to 85% after fixing the rules (see `docs/classification_validation.md`).
 5. **Earnings filter.** A sector is skipped for an event if any of its top 5 holdings reported earnings within 2 trading days.
 6. **Sector winners.** Sector ETF return minus S&P 500 return, from the close before the event to the close after it. Weekend crypto events map to the next stock trading day.
 
 7. **Fed rates.** Fed funds target (upper limit), effective rate and 2-year Treasury yield from the St. Louis Fed (FRED). A rate decision is dated on the business day before FRED shows the new target.
+8. **Causation check.** Each big move is compared with its own headlines: their tone (good vs bad news), whether any mention the asset or its usual drivers, gold's safe-haven role, earnings, and whether the move reversed the next day. Moves that don't fit are listed in the Causation vs Correlation tab.
 
 ### Limits
-- Same-day news shows correlation, not proof of cause.
+- Same-day news shows correlation, not proof of cause. The Causation vs Correlation tab lists the moves where the news clearly doesn't fit, but a move that passes those checks is still not proven to be caused by the news.
+- Headline tone uses a keyword list, so sarcasm or complex stories can be misread.
 - Keyword labels can be wrong; every headline is shown so you can judge.
 - Top-5 holdings are a fixed recent snapshot.
 """)

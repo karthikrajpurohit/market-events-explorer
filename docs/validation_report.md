@@ -96,8 +96,8 @@ Average 10.0 headlines per event day. Top outlets:
 | 2023-08-29 | Grayscale wins court case against the SEC | Court or litigation outcome | World event | no |
 | 2023-10-09 | Hamas attack on Israel, war begins | World event | not an event day | n/a |
 | 2024-01-11 | Spot Bitcoin ETFs begin trading after SEC approval | Federal government policy | not an event day | n/a |
-| 2024-08-05 | Yen carry-trade unwind, global sell-off | World event | World event | yes |
-| 2024-11-06 | US presidential election result | Federal government policy or Other public event | World event | no |
+| 2024-08-05 | Yen carry-trade unwind, global sell-off | World event | Federal government policy | no |
+| 2024-11-06 | US presidential election result | Federal government policy or Other public event | Other public event | yes |
 | 2024-12-18 | Fed cuts rates but signals fewer cuts | Federal government policy | Federal government policy | yes |
 | 2025-04-03 | 'Liberation Day' reciprocal tariffs announced | Federal government policy | Federal government policy | yes |
 | 2025-04-04 | Tariff sell-off continues; China retaliates | Federal government policy or World event | Federal government policy | yes |
@@ -118,24 +118,31 @@ Average 10.0 headlines per event day. Top outlets:
 
 | Category | Event days |
 | --- | --- |
-| Court or litigation outcome | 5 |
-| Federal government policy | 79 |
-| Other public event | 6 |
-| World event | 31 |
+| Court or litigation outcome | 3 |
+| Federal government policy | 75 |
+| Other public event | 26 |
+| World event | 17 |
 
-## G. Manual review of 30 random event days
+Categories with fewer than 5 events (Court or litigation outcome) give low-confidence sector averages; the app flags them.
 
-Claude read the top 4 headlines for 30 randomly chosen event days and judged whether the app's label fits them (a second human review is recommended). It agreed on **24 of 30 (80%)**. Full sample: `docs/label_review_sample.csv`.
+## G. Classification validation (blind hand labels, dev/test split)
 
-Where the labels disagreed:
-- **2023-08-29 (Grayscale court win):** the GDELT sample is dominated by China stimulus headlines, so the court story is missed. Ranking by headline volume favours broad market wrap-ups.
-- **2024-07-17, 2024-07-24, 2026-12-03:** political rallies, an attempted assassination and a public figure's death were labelled Government policy or World event because Fed or Trump keywords appear alongside them. They are Other public events.
-- **2026-08-19, 2026-10-30:** headlines were generic analyst notes or a crypto hack, so the specific label is weakly supported.
+A user check found election days labelled "Court outcome". The labels were then tested properly; the full write-up is `docs/classification_validation.md` (produced by `pipeline/validate_labels.py`).
+
+- 41 stratified event days were hand-labelled from their headlines, without looking at the app's label (`validation/gold_labels.csv`).
+- They were split into a dev half (used to find and fix rule errors) and a test half (scored once at the end).
+- **Held-out test accuracy rose from 70% (v1 rules) to 85% (v2 rules).** Dev accuracy went from 76% to 100%, but that number is optimistic because those days were used for the fixes.
+- Every election day (2024-11-06, 2026-11-04 and 2026-11-05) and the July 2024 Trump rally shooting are now Other public event. Court outcome now covers only 3 days that are really about lawsuits.
+- The earlier informal review (24 of 30 days agreed, `docs/label_review_sample.csv`) was made on the v1 labels and is superseded by this test.
+
+## H. Correlation is not causation
+
+The app's "Causation vs Correlation" tab flags event days where the headlines do not explain the move: for example, positive news on a falling day, a big crypto move with no crypto, Fed or macro news, or gold falling during a world-event sell-off. Those days should be read as "happened at the same time", not "was caused by". The method is in `pipeline/context_check.py`.
 
 ## How to read these results
 
 - **Data is sound.** Prices match published closes exactly, there are no gaps or duplicates, and earnings dates are complete for all 55 holdings.
-- **Labels are right about 4 times in 5.** Errors cluster on days where no single story dominates. The Event Explorer always shows every headline, so a reader can check the label.
+- **Labels are right about 85% of the time on held-out days.** Errors cluster on days where no single story dominates. The Event Explorer always shows every headline, so a reader can check the label.
 - **Sector attribution behaves as finance theory expects** on every textbook event (5 of 5), such as banks falling after Silicon Valley Bank and defensives holding up in the April 2025 tariff sell-off.
-- **Court outcome and Other public event have only 5 to 6 events each** after the earnings filter, so their sector averages are flagged as low confidence in the app.
-- **S&P 500 shows no event days in 2023** because the first 60 trading days seed the z-score window and 2023 had few moves near 2.5 standard deviations.
+- **Court outcome has only 3 event days**, so its averages are flagged as low confidence in the app.
+- **A label says what was in the news that day, not what caused the move.** See section H and the app's Causation vs Correlation tab.

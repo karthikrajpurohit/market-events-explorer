@@ -1,0 +1,42 @@
+date,human_label,also_acceptable,split,note
+2025-10-20,Federal government policy,,dev,
+2023-12-01,Federal government policy,,test,
+2024-08-04,Other public event,,dev,Headlines are about Olympic gold medals: the word 'gold' let sports news in
+2023-10-13,World event,Federal government policy,test,
+2023-06-06,Court or litigation outcome,,dev,SEC lawsuit filed (legal action)
+2024-03-20,Federal government policy,,test,
+2023-04-19,Other public event,,dev,
+2024-11-06,Other public event,Federal government policy,test,US presidential election result
+2024-11-21,Federal government policy,Other public event,dev,
+2024-06-07,Federal government policy,,test,
+2025-03-10,Federal government policy,,dev,
+2026-02-25,Court or litigation outcome,Federal government policy,test,Supreme Court tariff ruling and refund lawsuits
+2023-03-12,Other public event,World event|Federal government policy,dev,Silicon Valley Bank collapse
+2024-04-22,Court or litigation outcome,Other public event,test,Trump criminal trial coverage
+2026-11-14,Other public event,,dev,
+2023-10-16,World event,,test,
+2024-04-30,Federal government policy,,dev,
+2026-07-14,World event,,test,
+2026-11-20,Other public event,,dev,
+2026-11-05,Other public event,,test,
+2024-02-22,Other public event,,dev,Nvidia earnings drove the day
+2023-06-05,Court or litigation outcome,,test,
+2025-04-23,Federal government policy,,dev,
+2026-11-04,Other public event,Federal government policy,test,US midterm election results
+2023-03-09,Federal government policy,Other public event,dev,
+2023-07-13,Federal government policy,,test,
+2026-11-23,Other public event,,dev,
+2026-01-29,Federal government policy,World event,test,
+2024-07-17,Other public event,Federal government policy,dev,Attempted assassination at Trump rally
+2023-10-23,World event,,test,
+2025-12-29,Other public event,,dev,
+2026-02-06,Federal government policy,Other public event,test,
+2023-03-17,World event,Federal government policy,dev,
+2026-03-19,World event,,test,
+2025-06-23,Other public event,,dev,
+2026-09-21,Federal government policy,,test,
+2026-01-13,Federal government policy,Court or litigation outcome,dev,DOJ probe of Fed chair
+2024-03-01,Federal government policy,,test,Supreme Court case unrelated to markets
+2026-11-09,Other public event,,dev,
+2025-12-02,Other public event,,test,
+2024-08-02,Federal government policy,,dev,
