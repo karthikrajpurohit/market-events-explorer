@@ -45,7 +45,7 @@ SYSTEM ANSWER:
 
 def judge(q, gold, ctx, ans) -> Verdict:
     from langchain_openai import ChatOpenAI
-    llm = ChatOpenAI(model=JUDGE_MODEL, base_url=OPENROUTER_BASE, api_key=api_key(), temperature=0)
+    llm = ChatOpenAI(model=JUDGE_MODEL, base_url=OPENROUTER_BASE, api_key=api_key(), temperature=0, max_tokens=600)
     return llm.with_structured_output(Verdict).invoke(JUDGE_PROMPT.format(q=q, gold=gold, ctx=ctx[:12000], ans=ans))
 
 

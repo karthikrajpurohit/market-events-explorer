@@ -33,7 +33,7 @@ def api_key() -> str:
 def get_llm(temperature: float = 0.0):
     from langchain_openai import ChatOpenAI
     return ChatOpenAI(model=CHAT_MODEL, base_url=OPENROUTER_BASE, api_key=api_key(),
-                      temperature=temperature, timeout=60, max_retries=2)
+                      temperature=temperature, timeout=60, max_retries=2, max_tokens=1200)
 
 
 def get_embeddings():
