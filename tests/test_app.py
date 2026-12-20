@@ -121,7 +121,8 @@ def test_graph_queries():
     assert s["nodes"] >= 20 and s["node_types"]["FedDecision"] == 13
     hikes = kg.sector_reaction_to_fed("hike")
     assert hikes[0]["id"] == "sector:Industrials" and "7 Fed rate hikes" in hikes[-1]["fact"]
-    assert len(kg.fed_decisions("cut", 2024)) == 3
+    cuts = kg.fed_decisions("cut", 2024)
+    assert cuts[0]["fact"].startswith("3 Fed rate cuts") and len(cuts) == 4
     assert kg.event_detail("2024-12-18")[0]["id"] == "event:2024-12-18"
 
 

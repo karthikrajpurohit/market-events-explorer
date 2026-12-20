@@ -9,7 +9,7 @@ GRAPH_PATH = ROOT / "data" / "knowledge_graph.json"
 COLLECTION = "market_events_text"
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-CHAT_MODEL = os.getenv("CHAT_MODEL", "openai/gpt-4o-mini")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "openai/gpt-4.1-mini")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "openai/text-embedding-3-small")
 
 CHUNK_SIZE = 900        # characters (~200 tokens): one event briefing section per chunk

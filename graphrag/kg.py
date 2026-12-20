@@ -151,7 +151,10 @@ def fed_decisions(direction: str = "any", year: int | None = None) -> list[dict]
                           if v.startswith("asset:"))
         facts.append({"id": n, "fact": f"{d['date']}: rate {d['direction']} of {abs(d['change_bp'])}bp to "
                                        f"{d['target']}; decision-day moves: {moves}."})
-    return facts or [{"id": "none", "fact": "No matching Fed decisions in the data."}]
+    if not facts:
+        return [{"id": "none", "fact": "No matching Fed decisions in the data."}]
+    label = {"hike": "rate hikes", "cut": "rate cuts"}.get(direction, "rate decisions")
+    return [{"id": "count", "fact": f"{len(facts)} Fed {label}" + (f" in {year}" if year else "") + " in the data."}] + facts
 
 
 def sector_reaction_to_fed(direction: str = "hike") -> list[dict]:

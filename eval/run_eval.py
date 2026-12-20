@@ -28,13 +28,18 @@ JUDGE_MODEL = os.getenv("JUDGE_MODEL", "openai/gpt-4.1")
 
 
 class Verdict(BaseModel):
-    correctness: float = Field(description="1 if the answer matches the gold answer's key facts, 0.5 if partly, 0 if wrong or missing. "
-                                           "If the gold says NOT FOUND, 1 only if the answer refuses.")
+    correctness: float = Field(description="1 if the answer states the gold answer's key facts with no wrong facts, 0.5 if it gets "
+                                           "some key facts right but misses or gets others wrong, 0 if mostly wrong or missing. "
+                                           "A refusal scores 1 only when the gold answer itself starts with NOT FOUND; otherwise a refusal scores 0.")
     faithfulness: float = Field(description="Share (0-1) of the answer's factual claims that the CONTEXT supports. A pure refusal scores 1.")
     note: str = Field(description="One sentence on what is right or missing.")
 
 
 JUDGE_PROMPT = """You grade a RAG answer. Be strict and literal.
+Grade CORRECTNESS only against the GOLD ANSWER, which is the verified truth from the database: if the system
+answer leaves out gold facts, gives different counts, or says the data has no answer when the gold has one,
+it is not fully correct, even if the retrieved context was incomplete. Grade FAITHFULNESS only against the
+CONTEXT.
 QUESTION: {q}
 GOLD ANSWER: {gold}
 CONTEXT THE SYSTEM RETRIEVED:
