@@ -15,7 +15,13 @@
   {
    "parameters": {
     "url": "https://raw.githubusercontent.com/karthikrajpurohit/market-events-explorer/main/n8n/data/documents.json",
-    "options": {}
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "json"
+      }
+     }
+    }
    },
    "id": "6880a6de-2bfa-59a2-b40c-8effc68d1acf",
    "name": "Download documents",

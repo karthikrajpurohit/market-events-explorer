@@ -118,7 +118,13 @@
   {
    "parameters": {
     "url": "={{ $('Settings').first().json.data_url }}/graph_nodes.json",
-    "options": {}
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "json"
+      }
+     }
+    }
    },
    "id": "43035910-f2de-5575-a18f-60153c51822d",
    "name": "Download nodes",
@@ -169,7 +175,13 @@
   {
    "parameters": {
     "url": "={{ $('Settings').first().json.data_url }}/graph_edges.json",
-    "options": {}
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "json"
+      }
+     }
+    }
    },
    "id": "ae193a2f-9d98-5b9a-920d-b50522ae4e54",
    "name": "Download links",

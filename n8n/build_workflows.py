@@ -88,10 +88,10 @@ def wf_load_graph():
         neo4j_post("Clear graph", "=" + "{{ " + f"JSON.stringify({{ statement: {js(RESET)} }})" + " }}", [440, 0], url),
         neo4j_post("Create constraint", "=" + "{{ " + f"JSON.stringify({{ statement: {js(CONSTRAINT)} }})" + " }}", [660, 0], url),
         node("Download nodes", "n8n-nodes-base.httpRequest", 4.2, {
-            "url": "={{ $('Settings').first().json.data_url }}/graph_nodes.json", "options": {}}, [880, 0]),
+            "url": "={{ $('Settings').first().json.data_url }}/graph_nodes.json", "options": {"response": {"response": {"responseFormat": "json"}}}}, [880, 0]),
         neo4j_post("Load nodes", "=" + "{{ " + f"JSON.stringify({{ statement: {js(LOAD_NODES)}, parameters: {{ nodes: $json.nodes }} }})" + " }}", [1100, 0], url),
         node("Download links", "n8n-nodes-base.httpRequest", 4.2, {
-            "url": "={{ $('Settings').first().json.data_url }}/graph_edges.json", "options": {}}, [1320, 0]),
+            "url": "={{ $('Settings').first().json.data_url }}/graph_edges.json", "options": {"response": {"response": {"responseFormat": "json"}}}}, [1320, 0]),
         neo4j_post("Load links", "=" + "{{ " + f"JSON.stringify({{ statement: {js(LOAD_EDGES)}, parameters: {{ edges: $json.edges }} }})" + " }}", [1540, 0], url),
     ]
     names = [n["name"] for n in nodes]
@@ -107,7 +107,7 @@ def embeddings(pos):
 def wf_ingest():
     nodes = [
         node("Start", "n8n-nodes-base.manualTrigger", 1, {}, [0, 0]),
-        node("Download documents", "n8n-nodes-base.httpRequest", 4.2, {"url": f"{RAW}/documents.json", "options": {}}, [220, 0]),
+        node("Download documents", "n8n-nodes-base.httpRequest", 4.2, {"url": f"{RAW}/documents.json", "options": {"response": {"response": {"responseFormat": "json"}}}}, [220, 0]),
         node("One item per document", "n8n-nodes-base.splitOut", 1, {"fieldToSplitOut": "documents", "options": {}}, [440, 0]),
         node("Store in vector store", "@n8n/n8n-nodes-langchain.vectorStoreInMemory", 1.4, {
             "mode": "insert", "memoryKey": {"__rl": True, "mode": "list", "value": MEMORY_KEY}, "clearStore": True}, [700, 0]),
