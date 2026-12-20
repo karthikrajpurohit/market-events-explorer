@@ -14,7 +14,7 @@ def run(at=None):
 
 def test_renders_all_tabs():
     at = run()
-    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Causation vs Correlation", "Method & Data"]
+    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Causation vs Correlation", "Ask the Data (GraphRAG)", "Method & Data"]
     ev_metric = [m for m in at.metric if m.label == "Event days"][0]
     assert int(ev_metric.value) > 50
 
@@ -107,3 +107,27 @@ def test_classifier_regressions():
     assert classify("Judge rules Ripple's XRP is not a security")[0] == "Court or litigation outcome"
     assert classify("US wins Olympic gold medal in relay")[0] == "Off-topic (excluded)"
     assert classify("Trump trade war: companies hit by tariffs")[0] == "Federal government policy"
+
+
+def test_graphrag_tab_without_key(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    at = run()
+    assert any("Graph nodes" == m.label for m in at.metric)
+
+
+def test_graph_queries():
+    from graphrag import kg
+    s = kg.stats()
+    assert s["nodes"] >= 20 and s["node_types"]["FedDecision"] == 13
+    hikes = kg.sector_reaction_to_fed("hike")
+    assert hikes[0]["id"] == "sector:Industrials" and "7 Fed rate hikes" in hikes[-1]["fact"]
+    assert len(kg.fed_decisions("cut", 2024)) == 3
+    assert kg.event_detail("2024-12-18")[0]["id"] == "event:2024-12-18"
+
+
+def test_corpus_chunks():
+    from graphrag.corpus import build_documents, chunk_documents
+    docs = build_documents()
+    chunks = chunk_documents(docs)
+    assert len(docs) == 484 and len(chunks) > len(docs)
+    assert all(len(c.page_content) <= 1000 for c in chunks)

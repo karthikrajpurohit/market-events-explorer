@@ -73,8 +73,9 @@ if excl:
 st.title("Market Events Explorer")
 st.caption("Which news moved the S&P 500, Bitcoin, Ethereum and gold, Dec 2022 to Dec 2026, "
            "and which S&P 500 sectors gained most.")
-tab0, tab1, tab2, tab3, tab5, tab6, tab4 = st.tabs(["Summary", "Market Timeline", "Event Explorer", "Sector Impact",
-                                                    "Cross-Asset & Fed", "Causation vs Correlation", "Method & Data"])
+tab0, tab1, tab2, tab3, tab5, tab6, tab7, tab4 = st.tabs(["Summary", "Market Timeline", "Event Explorer", "Sector Impact",
+                                                          "Cross-Asset & Fed", "Causation vs Correlation",
+                                                          "Ask the Data (GraphRAG)", "Method & Data"])
 
 # ---------------- Tab 0: summary
 with tab0:
@@ -694,6 +695,11 @@ with tab6:
                          hide_index=True, width="stretch")
             st.caption(f"Headline tone: {r.good_news} good-news ({r.good_words or 'none'}), "
                        f"{r.bad_news} bad-news ({r.bad_words or 'none'}).")
+
+
+with tab7:
+    from graphrag_tab import render as render_graphrag
+    render_graphrag()
 
 
 with tab4:
