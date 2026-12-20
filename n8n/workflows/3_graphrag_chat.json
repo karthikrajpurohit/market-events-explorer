@@ -1,0 +1,595 @@
+{
+ "name": "GraphRAG V2.0 - 3 GraphRAG chat",
+ "nodes": [
+  {
+   "parameters": {
+    "public": true,
+    "mode": "hostedChat",
+    "initialMessages": "Ask me why a market moved, or which sectors, events or companies fit a pattern.",
+    "options": {
+     "title": "Ask the market data (GraphRAG)",
+     "subtitle": "Market Events Explorer V2.0",
+     "responseMode": "lastNode"
+    }
+   },
+   "id": "36d10f10-eab4-591e-beb7-714708fd788b",
+   "name": "When chat message received",
+   "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "u1",
+       "name": "neo4j_url",
+       "value": "https://YOUR-AURA-HOST.databases.neo4j.io/db/neo4j/query/v2",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "options": {}
+   },
+   "id": "fdf25faf-b0a9-58de-a712-cd90b6db3014",
+   "name": "Settings",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.chatInput }}",
+    "options": {
+     "systemMessage": "You answer questions about a market-events dataset (Dec 2022 - Dec 2026): big moves in the S&P 500, Bitcoin, Ethereum and Gold, the news on those days, 11 S&P 500 sectors, 55 companies and their earnings dates, and 13 Fed rate decisions.\n\nHOW TO RETRIEVE\n- Questions that count, rank, average, filter, list every, or link things (\"which sectors...\", \"how many...\", \"after each Fed hike...\", \"which companies reported near...\") -> use the GRAPH tools.\n- \"Why did X move on <date>\" or \"what did the news say\" -> use the market_news_search tool (headlines and notes), and event_detail for that date.\n- Mixed questions -> use both. Call several tools if the question has several parts.\n- Dates are YYYY-MM-DD. Assets: S&P 500, Bitcoin, Ethereum, Gold.\n\nHOW TO ANSWER\n1. Use ONLY facts returned by the tools in this conversation. Every factual sentence ends with a citation in square brackets: the graph id it came from (e.g. [fomc:2024-12-18], [sector:Energy], [move:2024-08-05:Ethereum]) or the source of the text chunk (e.g. [news:2024-08-05]).\n2. Use exact numbers and dates from the tool results. If a tool returns a count, use it.\n3. If the tools do not return the answer, reply exactly: \"I couldn't find this in the market events data.\" and nothing else. If they answer only part, answer that part and say what is missing.\n4. Same-day news shows correlation, not proven cause: say \"coincided with\" or \"headlines point to\", never \"caused\".\n5. Be concise: 2-6 sentences, or a short list for rankings.",
+     "maxIterations": 8
+    }
+   },
+   "id": "7f220001-3319-5715-a080-b028eddfff84",
+   "name": "AI Agent",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2.2,
+   "position": [
+    480,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "model": "openai/gpt-4.1-mini",
+    "options": {
+     "temperature": 0,
+     "maxTokens": 1200
+    }
+   },
+   "id": "2c289489-36dd-5f8e-a34e-dce716cb9144",
+   "name": "OpenRouter Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+   "typeVersion": 1,
+   "position": [
+    300,
+    260
+   ],
+   "credentials": {
+    "openRouterApi": {
+     "id": "",
+     "name": "OpenRouter"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "contextWindowLength": 6
+   },
+   "id": "04cc0a16-fce4-59b5-88a9-ea7dae09557d",
+   "name": "Simple Memory",
+   "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+   "typeVersion": 1.3,
+   "position": [
+    440,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "retrieve-as-tool",
+    "toolDescription": "Semantic search over the market-events text: news headlines (with URLs) for each big-move day, notes on each asset move (tone, causation flags, next-day move), sector reactions, Fed decision notes and company earnings calendars. Each result carries its source id, e.g. news:2024-08-05. Put dates and asset names in the query.",
+    "memoryKey": {
+     "__rl": true,
+     "mode": "list",
+     "value": "market_events"
+    },
+    "topK": 6,
+    "includeDocumentMetadata": true
+   },
+   "id": "7f5ed4bf-9ccd-5628-8639-8e05e7ab8596",
+   "name": "market_news_search",
+   "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+   "typeVersion": 1.4,
+   "position": [
+    600,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "model": "=openai/text-embedding-3-small",
+    "options": {
+     "baseURL": "https://openrouter.ai/api/v1",
+     "batchSize": 128
+    }
+   },
+   "id": "cad9f36f-7493-5b98-9b14-1df876bcae20",
+   "name": "Embeddings (OpenRouter)",
+   "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    600,
+    460
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "",
+     "name": "OpenRouter (embeddings)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "List Fed (FOMC) rate decisions with each asset's decision-day move. direction: hike, cut or any. year: e.g. 2024, or 0 for all years.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (f:FedDecision) WHERE ($direction = 'any' OR f.direction = $direction) AND ($year = 0 OR f.date STARTS WITH toString(toInteger($year))) OPTIONAL MATCH (f)-[r:FED_REACTION]->(a:Asset) WITH f, collect(a.name + ' ' + toString(round(r.ret * 100, 1)) + '%') AS asset_moves ORDER BY f.date WITH collect({id: f.id, date: f.date, direction: f.direction, change_bp: f.change_bp, target: f.target, asset_moves: asset_moves}) AS rows RETURN size(rows) AS count, rows\", parameters: { direction: $fromAI(\"direction\", \"hike, cut or any\", \"string\"), year: $fromAI(\"year\", \"a year such as 2024, or 0 for all\", \"number\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "afcb074c-e822-5833-8ac3-93b31985e502",
+   "name": "fed_decisions",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    780,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Average decision-day return of each S&P 500 sector minus the S&P 500 across all Fed hikes or cuts, best to worst, with how often it beat the index. direction: hike or cut.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (f:FedDecision {direction: $direction})-[r:FED_REACTION]->(s:Sector) RETURN s.id AS id, s.name AS sector, round(avg(r.excess_ret) * 100, 2) AS avg_vs_sp500_pct, sum(CASE WHEN r.excess_ret > 0 THEN 1 ELSE 0 END) AS beat_index, count(r) AS decisions ORDER BY avg_vs_sp500_pct DESC\", parameters: { direction: $fromAI(\"direction\", \"hike or cut\", \"string\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "8a63a8dc-f91c-5c40-a428-9b5035456b04",
+   "name": "sector_reaction_to_fed",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    940,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Everything linked to one big-move day (YYYY-MM-DD): asset moves and next-day moves, causation flags, Fed decisions in the 5 trading days before, sector reactions best to worst, earnings nearby and headlines with URLs.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (e:EventDay {date: $date}) OPTIONAL MATCH (m:AssetMove)-[:ON_DAY]->(e) OPTIONAL MATCH (m)-[:FLAGGED]->(fl:Flag) WITH e, collect(DISTINCT {id: m.id, move: m.asset + ' ' + toString(round(m.ret * 100, 1)) + '%, next day ' + toString(round(m.next_ret * 100, 1)) + '%'}) AS moves, collect(DISTINCT fl.description) AS flags OPTIONAL MATCH (f:FedDecision)-[p:PRECEDED]->(e) WITH e, moves, flags, collect(f.id + ' ' + f.direction + ', ' + toString(p.trading_days) + ' trading days before') AS fed_before OPTIONAL MATCH (e)-[sr:SECTOR_REACTION]->(s:Sector) WITH e, moves, flags, fed_before, s, sr ORDER BY sr.excess_ret DESC WITH e, moves, flags, fed_before, collect(s.name + ' ' + toString(round(sr.excess_ret * 100, 1)) + '%' + CASE WHEN sr.earnings_excluded THEN ' (earnings nearby)' ELSE '' END) AS sectors_best_to_worst OPTIONAL MATCH (r:EarningsReport)-[:NEAR_EVENT]->(e) WITH e, moves, flags, fed_before, sectors_best_to_worst, collect(r.ticker + ' ' + r.date) AS earnings_nearby OPTIONAL MATCH (h:Headline)-[:REPORTED_ON]->(e) RETURN e.id AS id, e.category AS category, moves, flags, fed_before, sectors_best_to_worst, earnings_nearby, collect({id: h.id, title: h.title, url: h.url})[0..8] AS headlines\", parameters: { date: $fromAI(\"date\", \"the day as YYYY-MM-DD\", \"string\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "bcf29dff-7bae-5258-b9cc-bdb5b359c2d4",
+   "name": "event_detail",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Companies (top-5 holdings of each sector ETF) that reported earnings within 2 trading days of a big-move day. sector: e.g. Technology, or empty for all. year: e.g. 2024, or 0 for all.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (c:Company)-[:IN_SECTOR]->(s:Sector) MATCH (r:EarningsReport)-[:REPORTED]->(c) MATCH (r)-[:NEAR_EVENT]->(e:EventDay) WHERE ($sector = '' OR toLower(s.name) = toLower($sector)) AND ($year = 0 OR e.date STARTS WITH toString(toInteger($year))) WITH c, s, e ORDER BY e.date RETURN c.id AS id, s.name AS sector, collect(DISTINCT e.date) AS near_event_days ORDER BY id\", parameters: { sector: $fromAI(\"sector\", \"a sector name such as Technology, or empty for all\", \"string\"), year: $fromAI(\"year\", \"a year such as 2024, or 0 for all\", \"number\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "01e18656-6347-55c3-97c2-6b3188348aa6",
+   "name": "earnings_near_events",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1260,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Big-move days that came 0-5 trading days after a Fed rate decision, with what moved. direction: hike, cut or any.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (f:FedDecision)-[p:PRECEDED]->(e:EventDay) WHERE $direction = 'any' OR f.direction = $direction OPTIONAL MATCH (m:AssetMove)-[:ON_DAY]->(e) RETURN f.id AS fed_decision, f.direction AS direction, e.id AS event_day, p.trading_days AS trading_days_after, collect(m.asset + ' ' + toString(round(m.ret * 100, 1)) + '%') AS moves ORDER BY fed_decision, event_day\", parameters: { direction: $fromAI(\"direction\", \"hike, cut or any\", \"string\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "0a593229-29af-545d-a0fb-423e382eb44e",
+   "name": "fed_then_event",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1420,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Big moves the headlines do NOT explain. flag: TONE, NO_DRIVER, NO_NEWS, REVERSED, SAFE_HAVEN, EARNINGS or ANY. asset: S&P 500, Bitcoin, Ethereum, Gold, or empty for all.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (m:AssetMove)-[:FLAGGED]->(fl:Flag) WHERE ($flag = 'ANY' OR fl.name = toUpper($flag)) AND ($asset = '' OR m.asset = $asset) WITH m, fl ORDER BY m.date WITH collect({id: m.id, date: m.date, asset: m.asset, move_pct: round(m.ret * 100, 1), reason: fl.description}) AS rows RETURN size(rows) AS count, rows\", parameters: { flag: $fromAI(\"flag\", \"TONE, NO_DRIVER, NO_NEWS, REVERSED, SAFE_HAVEN, EARNINGS or ANY\", \"string\"), asset: $fromAI(\"asset\", \"S&P 500, Bitcoin, Ethereum, Gold, or empty\", \"string\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "64d69cd5-183d-5bfb-a1c0-8e26c4294163",
+   "name": "flagged_moves",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1580,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Find big-move days filtered by asset (S&P 500, Bitcoin, Ethereum, Gold or empty), direction (up, down or any), news category (Federal government policy, Court or litigation outcome, World event, Other public event, or empty) and date range (YYYY-MM-DD, or empty). Largest moves first.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (m:AssetMove)-[:ON_DAY]->(e:EventDay) WHERE ($asset = '' OR m.asset = $asset) AND ($direction = 'any' OR ($direction = 'up' AND m.ret > 0) OR ($direction = 'down' AND m.ret < 0)) AND ($category = '' OR toLower(e.category) CONTAINS toLower($category)) AND ($start = '' OR m.date >= $start) AND ($end = '' OR m.date <= $end) WITH m, e ORDER BY abs(m.z) DESC WITH collect({id: m.id, date: m.date, asset: m.asset, move_pct: round(m.ret * 100, 1), z: round(m.z, 1), category: e.category, top_headline: e.top_headline}) AS rows RETURN size(rows) AS count, rows[0..15] AS largest\", parameters: { asset: $fromAI(\"asset\", \"S&P 500, Bitcoin, Ethereum, Gold or empty\", \"string\"), direction: $fromAI(\"direction\", \"up, down or any\", \"string\"), category: $fromAI(\"category\", \"a news category or empty\", \"string\"), start: $fromAI(\"start\", \"YYYY-MM-DD or empty\", \"string\"), end: $fromAI(\"end\", \"YYYY-MM-DD or empty\", \"string\") }, accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "97dcd3d1-38fa-50a7-8e54-84e3d42a6d38",
+   "name": "find_events",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1740,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Run your own READ-ONLY Cypher query when no other graph tool fits. Never write (no CREATE, MERGE, SET, DELETE). Schema: every node has label Entity plus its type, and properties id and type. (:Company {name})-[:IN_SECTOR]->(:Sector {name, etf}); (:EarningsReport {ticker, date})-[:REPORTED]->(:Company); (:EarningsReport)-[:NEAR_EVENT {trading_days}]->(:EventDay {date, category, lead_asset, lead_ret, max_abs_z, top_headline}); (:EventDay)-[:CLASSIFIED_AS]->(:Category {name}); (:EventDay)-[:SECTOR_REACTION {excess_ret, sector_ret, earnings_excluded}]->(:Sector); (:AssetMove {date, asset, ret, z, next_ret, tone, note})-[:OF_ASSET]->(:Asset {name, ticker}); (:AssetMove)-[:ON_DAY]->(:EventDay); (:AssetMove)-[:FLAGGED]->(:Flag {name, description}); (:Headline {date, title, url, domain})-[:REPORTED_ON]->(:EventDay); (:FedDecision {date, direction, change_bp, target, yield_2y})-[:FED_REACTION {ret}]->(:Asset); (:FedDecision)-[:FED_REACTION {excess_ret}]->(:Sector); (:FedDecision)-[:PRECEDED {trading_days}]->(:EventDay). Returns are fractions (0.012 = 1.2%). Dates are YYYY-MM-DD strings. Always LIMIT 50.",
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: $fromAI('cypher', 'one read-only Cypher query, ending in LIMIT 50', 'string'), accessMode: 'Read' }) }}",
+    "options": {}
+   },
+   "id": "aeec0e5a-a8fe-56d3-830e-be4d51508fb4",
+   "name": "run_cypher",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    1900,
+    260
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "When chat message received": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenRouter Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Simple Memory": {
+   "ai_memory": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Embeddings (OpenRouter)": {
+   "ai_embedding": [
+    [
+     {
+      "node": "market_news_search",
+      "type": "ai_embedding",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "market_news_search": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "fed_decisions": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "sector_reaction_to_fed": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "event_detail": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "earnings_near_events": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "fed_then_event": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "flagged_moves": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "find_events": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "run_cypher": {
+   "ai_tool": [
+    [
+     {
+      "node": "AI Agent",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {}
+}
