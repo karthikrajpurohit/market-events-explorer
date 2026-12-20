@@ -6,7 +6,10 @@ A lightweight Streamlit app that shows which news events moved the **S&P 500, Bi
 V2.0 adds a chat tab that answers plain-English questions from a **knowledge graph** (2,470 nodes: companies, sectors, event days, asset moves, Fed decisions, earnings reports, headlines, causation flags; 4,633 links) and a **vector index** (727 chunks of headlines and notes in Chroma, hybrid dense + BM25). A LangGraph agent routes each question to the graph, the text or both, and answers with `[G#]` / `[D#]` citations, or says it couldn't find the answer.
 
 - Design and framework fields: [`docs/V2_graphrag_framework.md`](docs/V2_graphrag_framework.md)
-- GraphRAG vs vector RAG on 10 questions: [`docs/graphrag_eval.md`](docs/graphrag_eval.md)
+- GraphRAG vs vector RAG on 10 questions: [`docs/graphrag_eval.md`](docs/graphrag_eval.md), analysis in [`docs/graphrag_analysis.md`](docs/graphrag_analysis.md). **GraphRAG 85% correct vs vector RAG 40%**, both 100% faithful, 6.2s mean answer time.
+- Project write-up: [`docs/V2_project_document.md`](docs/V2_project_document.md); demo script: [`docs/V2_video_script.md`](docs/V2_video_script.md)
+
+![Ask the Data (GraphRAG)](docs/screenshots/graphrag_chat.png)
 
 Setup: create an API key at [openrouter.ai](https://openrouter.ai), then either `export OPENROUTER_API_KEY=...` or put `OPENROUTER_API_KEY = "..."` in `.streamlit/secrets.toml` (on Streamlit Cloud: app settings, Secrets). The graph (`data/knowledge_graph.json`) and Chroma index (`data/chroma/`) ship in the repo. To rebuild them and rerun the comparison:
 ```bash

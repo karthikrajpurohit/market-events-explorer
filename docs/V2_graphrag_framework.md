@@ -1,7 +1,7 @@
 # V2.0: GraphRAG for Market Events (Week 2, Project 3)
 
 ## One-liner
-**My RAG app helps retail investors and finance students answer "why did it move" and "which sectors / which events / how many" questions from ~1,200 news headlines, 13 Fed rate decisions, 882 earnings reports and 121 big-move days (Dec 2022 to Dec 2026, stored as a 2,470-node knowledge graph plus a 727-chunk vector index) in a Streamlit chat tab, with 90% faithfulness and answers in under 10 seconds.**
+**My RAG app helps retail investors and finance students answer "why did it move" and "which sectors / which events / how many" questions from ~1,200 news headlines, 13 Fed rate decisions, 882 earnings reports and 121 big-move days (Dec 2022 to Dec 2026, stored as a 2,470-node knowledge graph plus a 727-chunk vector index) in a Streamlit chat tab, with 90% faithfulness and answers in under 10 seconds.** Measured on 10 test questions: 100% judged faithfulness, 85% correct (vs 40% for plain vector RAG), 6.2s mean and 8.5s max latency.
 
 ## Framework
 
@@ -13,7 +13,7 @@
 | Ingestion + freshness | Batch: rerun the V1 pipeline, then `python -m graphrag.kg` and `python -m graphrag.vector_store` (about a minute). Data is historical, so a weekly refresh is enough; the graph and index ship in `data/`. |
 | Chunking + embedding | Recursive split at line breaks, 900 characters (~200 tokens) with 120 overlap, so a headline is never cut and each chunk keeps its document title and date. Embedded with `openai/text-embedding-3-small` (1,536-dim) via OpenRouter: cheap, strong on short news text, and a 200-token chunk suits it. |
 | Retrieve | Two stores. **Vector:** Chroma (cosine), hybrid dense + BM25 (keeps tickers and dates exact), fused with reciprocal rank fusion, top-6 chunks. **Graph:** networkx MultiDiGraph with 10 node types and 11 link types, searched by 9 typed graph queries the LLM calls as tools. A LangGraph router sends each question to graph, text or both. |
-| Generate | `openai/gpt-4o-mini` via OpenRouter, temperature 0, answers only from numbered context and cites `[G#]` graph facts and `[D#]` text chunks. |
+| Generate | `openai/gpt-4.1-mini` via OpenRouter (switched from gpt-4o-mini, which dropped list items), temperature 0, answers only from numbered context and cites `[G#]` graph facts and `[D#]` text chunks. |
 | "I don't know" path | If nothing relevant is retrieved, or the context does not cover the question, the answer is exactly "I couldn't find this in the market events data." The prompt also forbids claiming cause from same-day news. |
 | Evaluation | 10 questions (5 aggregation / multi-hop, 3 "why did it move", 1 mixed, 1 out of scope) answered by both GraphRAG and plain vector RAG; gold answers computed from the database; an LLM judge (`openai/gpt-4.1`) scores correctness and faithfulness; evidence recall and latency measured in code. See `docs/graphrag_eval.md`. |
 

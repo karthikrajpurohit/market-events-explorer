@@ -1,0 +1,10 @@
+# V2.0 demo video script (about 4 minutes)
+
+| Time | Show | Say |
+| --- | --- | --- |
+| 0:00-0:30 | README, V1 tabs | "Last week I built Market Events Explorer, which finds big moves in stocks, crypto and gold and the news around them. This week I added V2.0: a GraphRAG chat that answers questions from that data with citations." |
+| 0:30-1:15 | `docs/V2_graphrag_framework.md`, schema block; "What's in the graph" expander | "The corpus is 1,200 headlines, 13 Fed decisions, 882 earnings reports and 121 big-move days. I chunked it into 727 pieces in Chroma, and built a knowledge graph of 2,470 nodes: companies, sectors, event days, Fed decisions, earnings, and the links between them." |
+| 1:15-2:00 | `graphrag/agent.py` flow diagram in the docstring | "A LangGraph agent routes each question: graph for which / how many / after each, text for why did it move, or both. The graph step is the model calling nine typed graph queries as tools. Answers must cite [G] graph facts or [D] text chunks, or say it couldn't find it." |
+| 2:00-3:15 | Ask tab, "Compare both" mode. Ask: "Which big-move event days came within 5 trading days after a Fed rate cut?" then "Why did Ethereum fall about 10% on 2024-08-05?" then "How did Apple stock react to the iPhone 17 launch?" | "On the Fed question GraphRAG follows the PRECEDED links and gets both days; vector RAG only sees a few chunks and can't connect them. On the why question both do well and vector is faster. The Apple question is out of scope, and both refuse." Open Sources and the graph neighbourhood. |
+| 3:15-4:00 | `docs/graphrag_eval.md` summary table, `docs/graphrag_analysis.md` | "On 10 questions GraphRAG got 85% right against 40% for vector RAG, both 100% faithful, at about 6 seconds per answer. The graph wins whenever a question needs a complete set or a join; vector RAG is as good and faster for 'why' questions." |
+| 4:00-4:30 | Claude Code thread | "I used Claude Code to design the schema, write the agent, the tab, the tests and the evaluation, and to iterate: switching from GPT-4o-mini to GPT-4.1-mini fixed dropped list items, and I fixed a judge that rewarded partial answers." |
