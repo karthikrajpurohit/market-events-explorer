@@ -1,0 +1,497 @@
+[
+ {
+  "id": "Q1",
+  "mode": "vector",
+  "type": "aggregation",
+  "expected_winner": "graph",
+  "question": "Which sectors did best and worst versus the S&P 500 on Fed rate-hike decision days?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "On Fed rate-hike decision days:\n\n- On 2022-12-14, the best sector versus the S&P 500 was Health Care (+0.8%), and the worst was Communication Services (-0.7%) [D3].\n- On 2023-03-22, the best sectors versus the S&P 500 were Consumer Staples (+0.7%) and Technology (+0.7%), and the worst was Real Estate (-2.0%) [D5].",
+  "gold": "Across 7 hikes, Industrials did best (avg +0.3% vs S&P 500, beat it 5 of 7) then Technology (+0.2%); Energy did worst (avg -1.0%), then Financials (-0.5%) and Real Estate (-0.3%).",
+  "correctness": 0.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer only gives sector performance for two specific rate-hike days, not the overall averages or counts across all 7 hikes as in the gold answer, and omits the key facts about Industrials and Energy.",
+  "evidence_hit": 0.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 3.43,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q1",
+  "mode": "graphrag",
+  "type": "aggregation",
+  "expected_winner": "graph",
+  "question": "Which sectors did best and worst versus the S&P 500 on Fed rate-hike decision days?",
+  "route": "graph",
+  "tool_calls": [
+   {
+    "tool": "sector_reaction_to_fed",
+    "args": {
+     "direction": "hike"
+    },
+    "n_facts": 12
+   }
+  ],
+  "answer": "The best-performing sector versus the S&P 500 on Fed rate-hike days was Industrials, with an average outperformance of +0.3% and beating the index on 5 of 7 hikes [G1]. The worst-performing sector was Energy, with an average underperformance of -1.0% and beating the index on only 2 of 7 hikes [G11].",
+  "gold": "Across 7 hikes, Industrials did best (avg +0.3% vs S&P 500, beat it 5 of 7) then Technology (+0.2%); Energy did worst (avg -1.0%), then Financials (-0.5%) and Real Estate (-0.3%).",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The answer correctly identifies Industrials as best and Energy as worst, with accurate average returns and counts, but omits Technology (+0.2%) as second-best and Financials (-0.5%) and Real Estate (-0.3%) as next-worst, which are required by the gold answer.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 8.51,
+  "n_graph_facts": 12,
+  "n_chunks": 0
+ },
+ {
+  "id": "Q2",
+  "mode": "vector",
+  "type": "list + attribute",
+  "expected_winner": "graph",
+  "question": "How many times did the Fed cut rates in 2024 and 2025, and how did Bitcoin move on each decision day?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The Fed cut rates once in 2024 and once in 2025 according to the context:\n\n1. On 2024-12-18, the FOMC cut the federal funds target by 25 basis points to 4.25-4.50%. On that day, Bitcoin moved -5.7% [D5].\n2. There is no explicit mention of a Fed rate cut in 2025 in the context. The only 2025 event is on 2025-10-01, which involved a government shutdown, not a rate cut. Bitcoin moved +4.0% that day, but this was unrelated to a Fed rate cut [D6].\n\nTherefore, only one Fed rate cut is documented in 2024 with Bitcoin falling 5.7% on that day, and no Fed rate cuts are documented in 2025 in the provided data.",
+  "gold": "6 cuts: 2024-09-18 (50bp, Bitcoin +2.2%), 2024-11-07 (+0.4%), 2024-12-18 (-5.7%), 2025-09-17 (-0.3%), 2025-10-29 (-2.6%), 2025-12-10 (-0.7%).",
+  "correctness": 0.0,
+  "faithfulness": 1.0,
+  "judge_note": "The answer omits 5 of the 6 rate cuts and their associated Bitcoin moves from the gold answer, and incorrectly states only one cut in 2024 and none in 2025, while the gold answer lists 6 cuts across both years; however, all claims are supported by the context.",
+  "evidence_hit": 0.16666666666666666,
+  "cited": true,
+  "refused": false,
+  "latency_s": 3.8,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q2",
+  "mode": "graphrag",
+  "type": "list + attribute",
+  "expected_winner": "graph",
+  "question": "How many times did the Fed cut rates in 2024 and 2025, and how did Bitcoin move on each decision day?",
+  "route": "both",
+  "tool_calls": [
+   {
+    "tool": "fed_decisions",
+    "args": {
+     "direction": "cut",
+     "year": 2024
+    },
+    "n_facts": 4
+   },
+   {
+    "tool": "fed_decisions",
+    "args": {
+     "direction": "cut",
+     "year": 2025
+    },
+    "n_facts": 4
+   }
+  ],
+  "answer": "The Fed cut rates 3 times in 2024 and 3 times in 2025 [G1][G5].\n\nBitcoin's moves on each decision day were:\n\n2024:\n- 2024-09-18: +2.2% [G2]\n- 2024-11-07: +0.4% [G3]\n- 2024-12-18: -5.7% [G4]\n\n2025:\n- 2025-09-17: -0.3% [G6]\n- 2025-10-29: -2.6% [G7]\n- 2025-12-10: -0.7% [G8]",
+  "gold": "6 cuts: 2024-09-18 (50bp, Bitcoin +2.2%), 2024-11-07 (+0.4%), 2024-12-18 (-5.7%), 2025-09-17 (-0.3%), 2025-10-29 (-2.6%), 2025-12-10 (-0.7%).",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer gives the correct number of cuts (3 in 2024, 3 in 2025, total 6) and the correct Bitcoin move for each decision day, matching the gold answer exactly.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 7.54,
+  "n_graph_facts": 8,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q3",
+  "mode": "vector",
+  "type": "multi-hop (Fed -> event)",
+  "expected_winner": "graph",
+  "question": "Which big-move event days came within 5 trading days after a Fed rate cut, and what moved?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "Two big-move event days came within 5 trading days after a Fed rate cut:\n\n1. On 2024-03-16, Bitcoin moved -5.9% (z-score -2.5) while the S&P 500 moved +0.0%. This was 5 trading days after a Fed rate cut (not detailed in the context but implied by the news category and timing). Bitcoin then moved +4.7% the next day [D6].\n\nNo other big-move event days within 5 trading days after a Fed rate cut are mentioned in the context.",
+  "gold": "Two: 2024-11-11, 4 trading days after the 2024-11-07 cut (Bitcoin +10.2%, Gold -2.9%), and 2024-12-18, the day of the 2024-12-18 cut (S&P 500 -2.9%).",
+  "correctness": 0.0,
+  "faithfulness": 1.0,
+  "judge_note": "The answer gives only one event (2024-03-16 Bitcoin move) not in the gold answer, and misses both gold events (2024-11-11 and 2024-12-18), so it is incorrect; all claims are supported by the context.",
+  "evidence_hit": 0.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 2.18,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q3",
+  "mode": "graphrag",
+  "type": "multi-hop (Fed -> event)",
+  "expected_winner": "graph",
+  "question": "Which big-move event days came within 5 trading days after a Fed rate cut, and what moved?",
+  "route": "both",
+  "tool_calls": [
+   {
+    "tool": "fed_then_event",
+    "args": {
+     "direction": "cut"
+    },
+    "n_facts": 2
+   }
+  ],
+  "answer": "Two big-move event days came within 5 trading days after a Fed rate cut:\n\n1. On 2024-11-11 (4 trading days after the 2024-11-07 Fed cut), Bitcoin moved +10.2% and Gold moved -2.9% [G1].\n2. On 2024-12-18 (0 trading days after the 2024-12-18 Fed cut), the S&P 500 moved -2.9% [G2].",
+  "gold": "Two: 2024-11-11, 4 trading days after the 2024-11-07 cut (Bitcoin +10.2%, Gold -2.9%), and 2024-12-18, the day of the 2024-12-18 cut (S&P 500 -2.9%).",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer correctly lists both event days, their timing relative to the rate cuts, and the assets that moved, matching the gold answer exactly.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 6.14,
+  "n_graph_facts": 2,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q4",
+  "mode": "vector",
+  "type": "multi-hop (company -> sector -> earnings -> event)",
+  "expected_winner": "graph",
+  "question": "Which Technology-sector companies reported earnings within 2 trading days of a big-move event day in 2024?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The context does not provide specific company names in the Technology sector that reported earnings within 2 trading days of a big-move event day in 2024. It only notes that Technology sector returns on 2024-02-22 and 2024-08-04 excluded earnings nearby [D1][D3][D5]. \n\nTherefore, I couldn't find this in the market events data.",
+  "gold": "Four companies: AAPL (near event days 2024-01-31, 2024-04-30, 2024-08-02, 2024-10-31), MSFT (2024-01-31, 2024-10-31), NVDA (2024-02-22, 2024-05-20, 2024-05-23, 2024-11-21) and AVGO (2024-03-05). Listing by event date instead of by company is fine.",
+  "correctness": 0.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer incorrectly claims the data has no answer, while the gold answer lists four companies and specific dates; however, the answer is faithful to the context, which does not provide the required company names or dates.",
+  "evidence_hit": 0.25,
+  "cited": true,
+  "refused": true,
+  "latency_s": 1.74,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q4",
+  "mode": "graphrag",
+  "type": "multi-hop (company -> sector -> earnings -> event)",
+  "expected_winner": "graph",
+  "question": "Which Technology-sector companies reported earnings within 2 trading days of a big-move event day in 2024?",
+  "route": "graph",
+  "tool_calls": [
+   {
+    "tool": "earnings_events",
+    "args": {
+     "sector": "Technology",
+     "year": 2024
+    },
+    "n_facts": 10
+   }
+  ],
+  "answer": "The Technology-sector companies that reported earnings within 2 trading days of a big-move event day in 2024 are:\n\n- AAPL (Apple) on 2024-01-31, 2024-04-30, 2024-08-02, and 2024-10-31 [G2][G5][G8][G9].\n- MSFT (Microsoft) on 2024-01-31 and 2024-10-31 [G2][G9].\n- NVDA (NVIDIA) on 2024-02-22, 2024-05-20, 2024-05-23, and 2024-11-21 [G3][G6][G7][G10].\n- AVGO (Broadcom) on 2024-03-05 [G4].",
+  "gold": "Four companies: AAPL (near event days 2024-01-31, 2024-04-30, 2024-08-02, 2024-10-31), MSFT (2024-01-31, 2024-10-31), NVDA (2024-02-22, 2024-05-20, 2024-05-23, 2024-11-21) and AVGO (2024-03-05). Listing by event date instead of by company is fine.",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer lists all four companies and all event dates exactly as in the gold answer, with no errors or omissions.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 6.4,
+  "n_graph_facts": 10,
+  "n_chunks": 0
+ },
+ {
+  "id": "Q5",
+  "mode": "vector",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "Why did Ethereum fall about 10% on 2024-08-05?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "Ethereum fell about 10% on 2024-08-05 coincided with a -3.0% move in the S&P 500 and was associated with Federal government policy news. The top headline that day was \"Hong Kong stocks slide to 3-month lows on US recession fears after Fed's rate inaction,\" reflecting negative sentiment with a tone score of -1. The headlines were consistent with the move, indicating market fears related to the Fed's rate decisions and recession concerns [D1][D6].",
+  "gold": "It coincided with a global stock rout (S&P 500 -3.0%, Bitcoin -7.1%); headlines point to a global market sell-off / Japanese stocks tumbling. Ethereum bounced +1.7% the next day.",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The answer correctly notes Ethereum's 10% drop, the S&P 500's -3.0% move, and links to global market fears, but omits Bitcoin's -7.1% move, the global stock rout/Japanese stocks tumbling, and Ethereum's +1.7% bounce the next day, all of which are in the gold answer.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 1.76,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q5",
+  "mode": "graphrag",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "Why did Ethereum fall about 10% on 2024-08-05?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "Ethereum fell about 10% on 2024-08-05 coincided with a -3.0% move in the S&P 500 and was associated with Federal government policy news. The top headline that day was \"Hong Kong stocks slide to 3-month lows on US recession fears after Fed's rate inaction,\" reflecting negative sentiment with a tone score of -1. The headlines were consistent with the move, indicating market fears related to the Fed's rate decisions and recession concerns [D1][D6].",
+  "gold": "It coincided with a global stock rout (S&P 500 -3.0%, Bitcoin -7.1%); headlines point to a global market sell-off / Japanese stocks tumbling. Ethereum bounced +1.7% the next day.",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The answer correctly notes Ethereum fell ~10% alongside a -3.0% S&P 500 move and references global market fears, but omits Bitcoin's -7.1% move, the global stock rout/Japanese stocks tumbling, and Ethereum's +1.7% bounce the next day, all of which are in the gold answer.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 2.67,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q6",
+  "mode": "vector",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What news was behind gold's roughly 11% drop on 2026-01-30?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The roughly 11% drop in gold on 2026-01-30 (-10.8%, z-score -8.1) coincided with news categorized as Federal government policy. The top headline was \"Stock market today: Dow, S&P 500, Nasdaq futures pare losses as Wall Street digests Warsh as Trump's Fed pick.\" There were no positive or negative-sounding headlines, and the tone score was neutral (+0). The headlines are consistent with the move [D2].",
+  "gold": "Headlines point to Trump naming Kevin Warsh as the next Fed chair; the dollar jumped and gold and silver futures sank.",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer correctly identifies the news as Trump naming Warsh as Fed chair, which matches the gold answer, and does not introduce any unsupported facts.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 1.82,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q6",
+  "mode": "graphrag",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What news was behind gold's roughly 11% drop on 2026-01-30?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The roughly 11% drop in gold on 2026-01-30 (-10.8%) coincided with news categorized as Federal government policy. The top headline was \"Stock market today: Dow, S&P 500, Nasdaq futures pare losses as Wall Street digests Warsh as Trump's Fed pick.\" There were no positive or negative-sounding headlines, and the tone score was neutral (+0). The headlines are consistent with the move [D2].",
+  "gold": "Headlines point to Trump naming Kevin Warsh as the next Fed chair; the dollar jumped and gold and silver futures sank.",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer correctly identifies the news as Trump naming Warsh as Fed chair and links it to the gold drop, matching the gold answer and supported by the context.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 2.52,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q7",
+  "mode": "vector",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What headlines coincided with Bitcoin's 12% jump on 2024-08-08?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The headlines coinciding with Bitcoin's +12.1% jump on 2024-08-08 included:\n\n- \"Stock market soars after brighter jobless claims report\" (yahoo.com)\n- \"Why the Japanese yen is pushing around the US stock market: Morning Brief\" (yahoo.com)\n- \"Tim Walz touts record and attacks Trump in first rally as VP pick\" (bbc.co.uk)\n- \"What the stock market crash means for Arizonans\" (yahoo.com) [D1][D6]",
+  "gold": "A brighter-than-expected jobless claims report sent stocks soaring (S&P 500 +2.3%), with coverage of the yen's effect on markets after the early-August crash.",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer lists the correct headlines but fails to summarize that the jobless claims report sent stocks soaring and omits the S&P 500's +2.3% move and the yen's effect on markets, which are key facts in the gold answer.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 1.67,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q7",
+  "mode": "graphrag",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What headlines coincided with Bitcoin's 12% jump on 2024-08-08?",
+  "route": "both",
+  "tool_calls": [
+   {
+    "tool": "event_detail",
+    "args": {
+     "date": "2024-08-08"
+    },
+    "n_facts": 12
+   }
+  ],
+  "answer": "The headlines coinciding with Bitcoin's +12.1% jump on 2024-08-08 included:\n\n- \"Stock market soars after brighter jobless claims report\" (yahoo.com) [D1][D6]\n- \"Why the Japanese yen is pushing around the US stock market: Morning Brief\" (yahoo.com) [D6]\n- \"Tim Walz touts record and attacks Trump in first rally as VP pick\" (bbc.co.uk) [D6]\n- \"What the stock market crash means for Arizonans\" (yahoo.com) [D6]",
+  "gold": "A brighter-than-expected jobless claims report sent stocks soaring (S&P 500 +2.3%), with coverage of the yen's effect on markets after the early-August crash.",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer lists the correct headlines but fails to synthesize that the key news was the brighter-than-expected jobless claims report and the yen's effect on markets, as required by the gold answer; it also includes irrelevant headlines not mentioned in the gold answer.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 8.03,
+  "n_graph_facts": 12,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q8",
+  "mode": "vector",
+  "type": "filter by flag",
+  "expected_winner": "graph",
+  "question": "List every gold move flagged because gold did not act as a safe haven.",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "Every gold move flagged because gold did not act as a safe haven is:\n\n1. 2024-04-30: Gold moved -2.3% while S&P 500 fell -1.6% [D1].\n2. 2023-09-21: Gold moved -1.4% while S&P 500 fell -1.6% [D2].\n3. 2024-10-31: Gold moved -1.8% while S&P 500 fell -1.9% [D3].\n4. 2026-10-30: Gold moved -3.3% while S&P 500 fell -1.8% [D4].\n5. 2026-03-19: Gold moved -5.9% while world news was bad [D5].\n6. 2026-11-20: Gold moved -4.6% while S&P 500 fell -3.7%, then reversed next day [D6].",
+  "gold": "7 moves, all drops: 2023-09-21 (-1.4%), 2024-04-30 (-2.3%), 2024-10-31 (-1.8%), 2025-04-04 (-2.8%), 2026-03-19 (-5.9%), 2026-10-30 (-3.3%), 2026-11-20 (-4.6%).",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer lists only 6 moves, omitting 2025-04-04 (-2.8%), which is present in the gold answer; all other moves and details are correct and supported by the context.",
+  "evidence_hit": 0.8,
+  "cited": true,
+  "refused": false,
+  "latency_s": 3.06,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q8",
+  "mode": "graphrag",
+  "type": "filter by flag",
+  "expected_winner": "graph",
+  "question": "List every gold move flagged because gold did not act as a safe haven.",
+  "route": "graph",
+  "tool_calls": [
+   {
+    "tool": "flagged_moves",
+    "args": {
+     "flag": "SAFE_HAVEN",
+     "asset": "Gold"
+    },
+    "n_facts": 8
+   }
+  ],
+  "answer": "The gold moves flagged because gold did not act as a safe haven are:\n\n1. 2023-09-21 Gold -1.4% [G2]\n2. 2024-04-30 Gold -2.3% [G3]\n3. 2024-10-31 Gold -1.8% [G4]\n4. 2025-04-04 Gold -2.8% [G5]\n5. 2026-03-19 Gold -5.9% [G6]\n6. 2026-10-30 Gold -3.3% [G7]\n7. 2026-11-20 Gold -4.6% [G8]",
+  "gold": "7 moves, all drops: 2023-09-21 (-1.4%), 2024-04-30 (-2.3%), 2024-10-31 (-1.8%), 2025-04-04 (-2.8%), 2026-03-19 (-5.9%), 2026-10-30 (-3.3%), 2026-11-20 (-4.6%).",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer lists all 7 dates and percentages exactly as in the gold answer, with no errors or omissions.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 6.42,
+  "n_graph_facts": 8,
+  "n_chunks": 0
+ },
+ {
+  "id": "Q9",
+  "mode": "vector",
+  "type": "structured + explanation",
+  "expected_winner": "both",
+  "question": "On 2024-12-18 the S&P 500 fell 2.9%. Was there a Fed decision that day, why did stocks fall, and which sectors held up best?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "On 2024-12-18, the FOMC cut the federal funds target by 25 basis points to 4.25-4.50% [D5]. Despite the rate cut, the S&P 500 fell 2.9%, coinciding with headlines expressing disappointment with the Fed's decision [D1][D2][D5]. The sectors that held up best relative to the S&P 500 that day were Health Care (+1.6%), Consumer Staples (+1.4%), and Utilities (+0.6%) [D5].",
+  "gold": "Yes, a 25bp rate cut on 2024-12-18; headlines say the Fed lowered its 2025 rate-cut outlook and the Dow fell 1,100 points. Sectors that held up best vs the S&P 500: on the decision day Health Care (+1.6%), Consumer Staples (+1.4%), Utilities (+0.6%); over the close-before to close-after event window Utilities (+1.1%), Health Care (+0.9%), Consumer Staples (+0.8%). Either measure is correct.",
+  "correctness": 0.5,
+  "faithfulness": 1.0,
+  "judge_note": "The answer correctly states the 25bp rate cut, the S&P 500 drop, and the best-performing sectors on the day, but omits the key reason (Fed lowered its 2025 rate-cut outlook), the Dow's 1,100-point drop, and does not mention the alternative event-window sector returns.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 2.13,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q9",
+  "mode": "graphrag",
+  "type": "structured + explanation",
+  "expected_winner": "both",
+  "question": "On 2024-12-18 the S&P 500 fell 2.9%. Was there a Fed decision that day, why did stocks fall, and which sectors held up best?",
+  "route": "both",
+  "tool_calls": [
+   {
+    "tool": "event_detail",
+    "args": {
+     "date": "2024-12-18"
+    },
+    "n_facts": 10
+   },
+   {
+    "tool": "fed_decisions",
+    "args": {
+     "year": 2024
+    },
+    "n_facts": 4
+   }
+  ],
+  "answer": "On 2024-12-18, the Fed cut the federal funds target rate by 25 basis points to 4.25-4.50% [G4][D5]. Despite the rate cut, the S&P 500 fell sharply by 2.9% with a z-score of -4.6, indicating a significant move [G2][D1]. Headlines suggest the market was disappointed by the Fed's decision, possibly due to a lowered 2025 rate cut outlook, which coincided with the sharp decline in stocks [D2][G5][G8]. The sectors that held up best relative to the S&P 500 were Health Care (+1.6%), Consumer Staples (+1.4%), and Utilities (+0.6%) [G3][D5].",
+  "gold": "Yes, a 25bp rate cut on 2024-12-18; headlines say the Fed lowered its 2025 rate-cut outlook and the Dow fell 1,100 points. Sectors that held up best vs the S&P 500: on the decision day Health Care (+1.6%), Consumer Staples (+1.4%), Utilities (+0.6%); over the close-before to close-after event window Utilities (+1.1%), Health Care (+0.9%), Consumer Staples (+0.8%). Either measure is correct.",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The answer correctly states the Fed cut rates by 25bp, the S&P 500 fell 2.9%, the reason was disappointment over the 2025 rate cut outlook, and lists the best-performing sectors with correct figures; all key gold facts are present and supported by the context.",
+  "evidence_hit": 1.0,
+  "cited": true,
+  "refused": false,
+  "latency_s": 8.04,
+  "n_graph_facts": 14,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q10",
+  "mode": "vector",
+  "type": "out of scope (refusal)",
+  "expected_winner": "both",
+  "question": "How did Apple's stock price react to the iPhone 17 launch event?",
+  "route": "text",
+  "tool_calls": null,
+  "answer": "The context does not contain any information about Apple's stock price reaction to the iPhone 17 launch event.",
+  "gold": "NOT FOUND: the data has no Apple stock prices or iPhone launch coverage (only AAPL earnings dates).",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system correctly refused to answer, matching the gold answer that the data does not contain Apple stock prices or iPhone launch coverage.",
+  "evidence_hit": null,
+  "cited": false,
+  "refused": false,
+  "latency_s": 1.18,
+  "n_graph_facts": 0,
+  "n_chunks": 6
+ },
+ {
+  "id": "Q10",
+  "mode": "graphrag",
+  "type": "out of scope (refusal)",
+  "expected_winner": "both",
+  "question": "How did Apple's stock price react to the iPhone 17 launch event?",
+  "route": "both",
+  "tool_calls": [
+   {
+    "tool": "company_profile",
+    "args": {
+     "ticker": "AAPL"
+    },
+    "n_facts": 9
+   },
+   {
+    "tool": "find_events",
+    "args": {
+     "asset": "AAPL",
+     "category": "Other public event",
+     "start": "2024-09-01",
+     "end": "2024-09-30",
+     "direction": "any",
+     "min_z": 1,
+     "limit": 5
+    },
+    "n_facts": 1
+   }
+  ],
+  "answer": "I couldn't find this in the market events data. The context does not mention an iPhone 17 launch event or Apple's stock price reaction to it.",
+  "gold": "NOT FOUND: the data has no Apple stock prices or iPhone launch coverage (only AAPL earnings dates).",
+  "correctness": 1.0,
+  "faithfulness": 1.0,
+  "judge_note": "The system answer correctly states that the data does not contain information on the iPhone 17 launch or Apple's stock price reaction, matching the gold answer and being fully faithful to the context.",
+  "evidence_hit": null,
+  "cited": true,
+  "refused": true,
+  "latency_s": 5.82,
+  "n_graph_facts": 10,
+  "n_chunks": 6
+ }
+]

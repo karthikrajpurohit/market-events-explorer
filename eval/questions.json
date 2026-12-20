@@ -1,0 +1,114 @@
+[
+ {
+  "id": "Q1",
+  "type": "aggregation",
+  "expected_winner": "graph",
+  "question": "Which sectors did best and worst versus the S&P 500 on Fed rate-hike decision days?",
+  "gold": "Across 7 hikes, Industrials did best (avg +0.3% vs S&P 500, beat it 5 of 7) then Technology (+0.2%); Energy did worst (avg -1.0%), then Financials (-0.5%) and Real Estate (-0.3%).",
+  "evidence": [
+   "sector:Industrials",
+   "sector:Energy"
+  ]
+ },
+ {
+  "id": "Q2",
+  "type": "list + attribute",
+  "expected_winner": "graph",
+  "question": "How many times did the Fed cut rates in 2024 and 2025, and how did Bitcoin move on each decision day?",
+  "gold": "6 cuts: 2024-09-18 (50bp, Bitcoin +2.2%), 2024-11-07 (+0.4%), 2024-12-18 (-5.7%), 2025-09-17 (-0.3%), 2025-10-29 (-2.6%), 2025-12-10 (-0.7%).",
+  "evidence": [
+   "fomc:2024-09-18",
+   "fomc:2024-11-07",
+   "fomc:2024-12-18",
+   "fomc:2025-09-17",
+   "fomc:2025-10-29",
+   "fomc:2025-12-10"
+  ]
+ },
+ {
+  "id": "Q3",
+  "type": "multi-hop (Fed -> event)",
+  "expected_winner": "graph",
+  "question": "Which big-move event days came within 5 trading days after a Fed rate cut, and what moved?",
+  "gold": "Two: 2024-11-11, 4 trading days after the 2024-11-07 cut (Bitcoin +10.2%, Gold -2.9%), and 2024-12-18, the day of the 2024-12-18 cut (S&P 500 -2.9%).",
+  "evidence": [
+   "event:2024-11-11",
+   "event:2024-12-18"
+  ]
+ },
+ {
+  "id": "Q4",
+  "type": "multi-hop (company -> sector -> earnings -> event)",
+  "expected_winner": "graph",
+  "question": "Which Technology-sector companies reported earnings within 2 trading days of a big-move event day in 2024?",
+  "gold": "Four companies: AAPL (near event days 2024-01-31, 2024-04-30, 2024-08-02, 2024-10-31), MSFT (2024-01-31, 2024-10-31), NVDA (2024-02-22, 2024-05-20, 2024-05-23, 2024-11-21) and AVGO (2024-03-05). Listing by event date instead of by company is fine.",
+  "evidence": [
+   "event:2024-01-31",
+   "event:2024-02-22",
+   "event:2024-03-05",
+   "event:2024-11-21"
+  ]
+ },
+ {
+  "id": "Q5",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "Why did Ethereum fall about 10% on 2024-08-05?",
+  "gold": "It coincided with a global stock rout (S&P 500 -3.0%, Bitcoin -7.1%); headlines point to a global market sell-off / Japanese stocks tumbling. Ethereum bounced +1.7% the next day.",
+  "evidence": [
+   "2024-08-05"
+  ]
+ },
+ {
+  "id": "Q6",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What news was behind gold's roughly 11% drop on 2026-01-30?",
+  "gold": "Headlines point to Trump naming Kevin Warsh as the next Fed chair; the dollar jumped and gold and silver futures sank.",
+  "evidence": [
+   "2026-01-30"
+  ]
+ },
+ {
+  "id": "Q7",
+  "type": "why did it move",
+  "expected_winner": "text",
+  "question": "What headlines coincided with Bitcoin's 12% jump on 2024-08-08?",
+  "gold": "A brighter-than-expected jobless claims report sent stocks soaring (S&P 500 +2.3%), with coverage of the yen's effect on markets after the early-August crash.",
+  "evidence": [
+   "2024-08-08"
+  ]
+ },
+ {
+  "id": "Q8",
+  "type": "filter by flag",
+  "expected_winner": "graph",
+  "question": "List every gold move flagged because gold did not act as a safe haven.",
+  "gold": "7 moves, all drops: 2023-09-21 (-1.4%), 2024-04-30 (-2.3%), 2024-10-31 (-1.8%), 2025-04-04 (-2.8%), 2026-03-19 (-5.9%), 2026-10-30 (-3.3%), 2026-11-20 (-4.6%).",
+  "evidence": [
+   "move:2023-09-21:Gold",
+   "move:2024-04-30:Gold",
+   "move:2025-04-04:Gold",
+   "move:2026-03-19:Gold",
+   "move:2026-11-20:Gold"
+  ]
+ },
+ {
+  "id": "Q9",
+  "type": "structured + explanation",
+  "expected_winner": "both",
+  "question": "On 2024-12-18 the S&P 500 fell 2.9%. Was there a Fed decision that day, why did stocks fall, and which sectors held up best?",
+  "gold": "Yes, a 25bp rate cut on 2024-12-18; headlines say the Fed lowered its 2025 rate-cut outlook and the Dow fell 1,100 points. Sectors that held up best vs the S&P 500: on the decision day Health Care (+1.6%), Consumer Staples (+1.4%), Utilities (+0.6%); over the close-before to close-after event window Utilities (+1.1%), Health Care (+0.9%), Consumer Staples (+0.8%). Either measure is correct.",
+  "evidence": [
+   "2024-12-18"
+  ]
+ },
+ {
+  "id": "Q10",
+  "type": "out of scope (refusal)",
+  "expected_winner": "both",
+  "question": "How did Apple's stock price react to the iPhone 17 launch event?",
+  "gold": "NOT FOUND: the data has no Apple stock prices or iPhone launch coverage (only AAPL earnings dates).",
+  "evidence": []
+ }
+]

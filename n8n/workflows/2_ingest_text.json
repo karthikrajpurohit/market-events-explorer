@@ -1,0 +1,210 @@
+{
+ "name": "GraphRAG V2.0 - 2 Chunk, embed and store the text",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "eb1555ef-b7a1-5f0f-a117-70eef1f2f0c5",
+   "name": "Start",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "url": "https://raw.githubusercontent.com/karthikrajpurohit/market-events-explorer/main/n8n/data/documents.json",
+    "options": {}
+   },
+   "id": "6880a6de-2bfa-59a2-b40c-8effc68d1acf",
+   "name": "Download documents",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "fieldToSplitOut": "documents",
+    "options": {}
+   },
+   "id": "66f1be92-7b22-590c-946d-4f0ebd52ab0c",
+   "name": "One item per document",
+   "type": "n8n-nodes-base.splitOut",
+   "typeVersion": 1,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "insert",
+    "memoryKey": {
+     "__rl": true,
+     "mode": "list",
+     "value": "market_events"
+    },
+    "clearStore": true
+   },
+   "id": "c5a42e29-b5d4-50e3-92cb-9626845de9eb",
+   "name": "Store in vector store",
+   "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+   "typeVersion": 1.4,
+   "position": [
+    700,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsonMode": "expressionData",
+    "jsonData": "={{ $json.text }}",
+    "textSplittingMode": "custom",
+    "options": {
+     "metadata": {
+      "metadataValues": [
+       {
+        "name": "source",
+        "value": "={{ $json.source }}"
+       },
+       {
+        "name": "doc_type",
+        "value": "={{ $json.doc_type }}"
+       },
+       {
+        "name": "date",
+        "value": "={{ $json.date }}"
+       },
+       {
+        "name": "title",
+        "value": "={{ $json.title }}"
+       }
+      ]
+     }
+    }
+   },
+   "id": "42c449e1-8adc-5684-bc9c-fa6272f19a97",
+   "name": "Document loader",
+   "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+   "typeVersion": 1.1,
+   "position": [
+    780,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "chunkSize": 900,
+    "chunkOverlap": 120,
+    "options": {}
+   },
+   "id": "c1cd535e-8ab0-5c18-905c-0826f07d9f48",
+   "name": "Recursive splitter 900/120",
+   "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+   "typeVersion": 1,
+   "position": [
+    860,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "model": "=openai/text-embedding-3-small",
+    "options": {
+     "baseURL": "https://openrouter.ai/api/v1",
+     "batchSize": 128
+    }
+   },
+   "id": "cad9f36f-7493-5b98-9b14-1df876bcae20",
+   "name": "Embeddings (OpenRouter)",
+   "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    620,
+    220
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "",
+     "name": "OpenRouter (embeddings)"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Download documents",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Download documents": {
+   "main": [
+    [
+     {
+      "node": "One item per document",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "One item per document": {
+   "main": [
+    [
+     {
+      "node": "Store in vector store",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Document loader": {
+   "ai_document": [
+    [
+     {
+      "node": "Store in vector store",
+      "type": "ai_document",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Recursive splitter 900/120": {
+   "ai_textSplitter": [
+    [
+     {
+      "node": "Document loader",
+      "type": "ai_textSplitter",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Embeddings (OpenRouter)": {
+   "ai_embedding": [
+    [
+     {
+      "node": "Store in vector store",
+      "type": "ai_embedding",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {}
+}

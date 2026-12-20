@@ -1,0 +1,304 @@
+{
+ "name": "GraphRAG V2.0 - 1 Load knowledge graph into Neo4j",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "eb1555ef-b7a1-5f0f-a117-70eef1f2f0c5",
+   "name": "Start",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "u1",
+       "name": "neo4j_url",
+       "value": "https://YOUR-AURA-HOST.databases.neo4j.io/db/neo4j/query/v2",
+       "type": "string"
+      },
+      {
+       "id": "u2",
+       "name": "data_url",
+       "value": "https://raw.githubusercontent.com/karthikrajpurohit/market-events-explorer/main/n8n/data",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "fdf25faf-b0a9-58de-a712-cd90b6db3014",
+   "name": "Settings",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS\" }) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "46490f6e-e8af-50ce-9756-87642c49dff7",
+   "name": "Clear graph",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (x:Entity) REQUIRE x.id IS UNIQUE\" }) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "43cc7e7b-36a3-5bb6-95f5-c8bd5ba8c8bd",
+   "name": "Create constraint",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "={{ $('Settings').first().json.data_url }}/graph_nodes.json",
+    "options": {}
+   },
+   "id": "43035910-f2de-5575-a18f-60153c51822d",
+   "name": "Download nodes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"UNWIND $nodes AS n MERGE (x:Entity {id: n.id}) SET x += n.props, x.type = n.type, x:$(n.type) RETURN count(x) AS nodes_loaded\", parameters: { nodes: $json.nodes } }) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "b445f79f-1e67-5737-a92f-8ec43f1ed30a",
+   "name": "Load nodes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    0
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "={{ $('Settings').first().json.data_url }}/graph_edges.json",
+    "options": {}
+   },
+   "id": "ae193a2f-9d98-5b9a-920d-b50522ae4e54",
+   "name": "Download links",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.neo4j_url }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Accept",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ statement: \"UNWIND $edges AS e MATCH (a:Entity {id: e.from}) MATCH (b:Entity {id: e.to}) CREATE (a)-[r:$(e.type)]->(b) SET r += e.props RETURN count(r) AS links_loaded\", parameters: { edges: $json.edges } }) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "d1c3c44f-ef81-57aa-a8be-6e458bb0a701",
+   "name": "Load links",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    0
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "",
+     "name": "Neo4j Aura"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Clear graph",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clear graph": {
+   "main": [
+    [
+     {
+      "node": "Create constraint",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create constraint": {
+   "main": [
+    [
+     {
+      "node": "Download nodes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Download nodes": {
+   "main": [
+    [
+     {
+      "node": "Load nodes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Load nodes": {
+   "main": [
+    [
+     {
+      "node": "Download links",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Download links": {
+   "main": [
+    [
+     {
+      "node": "Load links",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {}
+}
