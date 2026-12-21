@@ -124,7 +124,8 @@ def render():
             try:
                 hist.append({"q": question, "results": {m: ask(question, m) for m in modes}})
             except Exception as e:
-                st.error(f"The model call failed: {e}")
+                cause = e.__cause__ or e.__context__
+                st.error(f"The model call failed: {e}" + (f" ({type(cause).__name__}: {cause})" if cause else ""))
     for i, turn in enumerate(reversed(hist)):
         with st.chat_message("user"):
             st.write(turn["q"])

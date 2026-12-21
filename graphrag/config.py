@@ -2,6 +2,15 @@
 import os
 from pathlib import Path
 
+# Use the operating system's certificate store for HTTPS (Windows, macOS). Without this, Python checks
+# certificates against its own bundle and fails with "Connection error." behind antivirus or company
+# networks that inspect HTTPS traffic, even when curl and the browser work.
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "market_events.db"
 CHROMA_DIR = ROOT / "data" / "chroma"
