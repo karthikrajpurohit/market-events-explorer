@@ -14,7 +14,7 @@ def run(at=None):
 
 def test_renders_all_tabs():
     at = run()
-    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Causation vs Correlation", "Ask the Data (GraphRAG)", "Method & Data"]
+    assert [t.label for t in at.tabs] == ["Summary", "Market Timeline", "Event Explorer", "Sector Impact", "Cross-Asset & Fed", "Causation vs Correlation", "Ask the Data (GraphRAG)", "Embedding & Chunking", "Method & Data"]
     ev_metric = [m for m in at.metric if m.label == "Event days"][0]
     assert int(ev_metric.value) > 50
 
@@ -132,3 +132,11 @@ def test_corpus_chunks():
     chunks = chunk_documents(docs)
     assert len(docs) == 484 and len(chunks) > len(docs)
     assert all(len(c.page_content) <= 1000 for c in chunks)
+
+
+def test_embedding_tab_controls():
+    at = run()
+    at.radio(key="emb_view").set_value("Retrieval alone (right source in top 6)").run()
+    assert not at.exception
+    at.radio(key="emb_by").set_value("Embedding model").run()
+    assert not at.exception

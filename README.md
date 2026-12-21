@@ -18,7 +18,17 @@ python -m graphrag.vector_store  # chunk, embed and store the text in Chroma
 python -m eval.run_eval          # 10 questions, both systems -> docs/graphrag_eval.md
 python -m graphrag.agent graphrag "Which sectors did best on Fed hike days?"
 ```
-Models default to `openai/gpt-4o-mini` and `openai/text-embedding-3-small`; override with `CHAT_MODEL` / `EMBED_MODEL`.
+Models default to `openai/gpt-4.1-mini` and `openai/text-embedding-3-small`; override with `CHAT_MODEL` / `EMBED_MODEL`.
+
+### Embedding & Chunking experiment
+The **Embedding & Chunking** tab compares 4 embedding models (OpenAI 3-small and 3-large, Gemini embedding-001, BGE-M3) × 3 chunk sizes (400, 900, 1600 characters) across all four builds: LangChain vector RAG, LangGraph GraphRAG, n8n vector RAG and n8n GraphRAG. GraphRAG wins in every setup (79% vs 38% in Python, 76% vs 41% in n8n). Larger chunks help a little. The embedding model changes the answers by less than the run-to-run noise, though Gemini retrieves best on its own. Write-up: [`docs/embedding_chunking_experiment.md`](docs/embedding_chunking_experiment.md).
+```bash
+python -m eval.embed_chunk_grid   # Python builds: retrieval set + 10 questions per setup -> eval/grid_results.json
+python n8n/run_n8n_grid.py        # n8n builds against a local n8n + Neo4j -> n8n/n8n_grid_results.json
+python -m eval.grid_report        # -> docs/embedding_chunking_experiment.md
+```
+
+![Embedding & Chunking tab](docs/screenshots/embedding_chunking_tab.png)
 
 ## Screens
 | Tab | What it shows |

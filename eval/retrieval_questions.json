@@ -1,0 +1,202 @@
+[
+ {
+  "question": "What were the key market reactions and major economic policy discussions influencing cryptocurrencies and stock indices in mid-May 2024?",
+  "source": "news:2024-05-20",
+  "doc_type": "news"
+ },
+ {
+  "question": "How did escalating conflict in Israel and the West Bank in late October 2023 impact regional economic forecasts and global markets?",
+  "source": "news:2023-10-23",
+  "doc_type": "news"
+ },
+ {
+  "question": "What caused the sharp rise in Ethereum and Bitcoin prices in early August 2024, and how did the stock market react to recent jobless claims data?",
+  "source": "news:2024-08-08",
+  "doc_type": "news"
+ },
+ {
+  "question": "What were the key developments and political actions during the government shutdown in late October 2025, including its impact on Treasury yields and federal workers?",
+  "source": "news:2025-10-21",
+  "doc_type": "news"
+ },
+ {
+  "question": "What caused the sharp drop in Ethereum\u2019s price and the mixed performance of energy stocks in mid-April 2023?",
+  "source": "news:2023-04-19",
+  "doc_type": "news"
+ },
+ {
+  "question": "What were the key market reactions and policy developments related to China's rate cut and the Fed's stance in mid-June 2023?",
+  "source": "news:2023-06-20",
+  "doc_type": "news"
+ },
+ {
+  "question": "What were the major cryptocurrency gains and key Wall Street analyst opinions on specific stocks during mid-August 2026 amid global market events?",
+  "source": "news:2026-08-19",
+  "doc_type": "news"
+ },
+ {
+  "question": "How did the expansion of Trump\u2019s tariffs in early April 2025 impact global trade relations and market reactions, particularly regarding China\u2019s airline policies and inflation concerns?",
+  "source": "news:2025-04-16",
+  "doc_type": "news"
+ },
+ {
+  "question": "What did Federal Reserve officials say about the likelihood of future interest rate hikes during their meeting in mid-August 2023?",
+  "source": "news:2023-08-17",
+  "doc_type": "news"
+ },
+ {
+  "question": "What were the key market reactions and political events influencing the stock market in late July 2024, including Kamala Harris's first rally and the Fed's rate cut outlook?",
+  "source": "news:2024-07-24",
+  "doc_type": "news"
+ },
+ {
+  "question": "How did the unexpected surge in wholesale inflation and tariff-related pressures in early August 2025 impact gold prices and market expectations for Fed rate cuts?",
+  "source": "news:2025-08-14",
+  "doc_type": "news"
+ },
+ {
+  "question": "What were the key developments and market reactions related to the SEC lawsuit against Binance and its CEO in early June 2023?",
+  "source": "news:2023-06-05",
+  "doc_type": "news"
+ },
+ {
+  "question": "What happened to Anthropic\u2019s stock and the broader tech market during its record-breaking IPO debut in late 2026?",
+  "source": "news:2026-11-20",
+  "doc_type": "news"
+ },
+ {
+  "question": "How did the announcement of Trump's tariffs and China's retaliatory 34% tariffs in early April 2025 impact the stock market and inflation outlook?",
+  "source": "news:2025-04-04",
+  "doc_type": "news"
+ },
+ {
+  "question": "What unusual factors contributed to Bitcoin's significant price increase in mid-July 2024 when typical market news and stock movements did not explain the rise?",
+  "source": "move:2024-07-15:Bitcoin",
+  "doc_type": "move"
+ },
+ {
+  "question": "How did the S&P 500 perform on the day after the 2024 U.S. presidential election when Trump\u2019s victory boosted optimism among cryptocurrency supporters in China?",
+  "source": "move:2024-11-06:S&P 500",
+  "doc_type": "move"
+ },
+ {
+  "question": "What caused the S&P 500 to drop sharply by 1.8% in late October 2026, and how did the market react the following day?",
+  "source": "move:2026-10-30:S&P 500",
+  "doc_type": "move"
+ },
+ {
+  "question": "What caused Ethereum to drop sharply by over 12% on April 6, 2025, despite the S&P 500 remaining flat that day?",
+  "source": "move:2025-04-06:Ethereum",
+  "doc_type": "move"
+ },
+ {
+  "question": "How did Ethereum's price react on the day the dollar dropped due to limited Trump tariff plans in early January 2025?",
+  "source": "move:2025-01-07:Ethereum",
+  "doc_type": "move"
+ },
+ {
+  "question": "What caused the sharp drop in the S&P 500 in late January 2026, and how did the market react the following day?",
+  "source": "move:2026-01-20:S&P 500",
+  "doc_type": "move"
+ },
+ {
+  "question": "How did Bitcoin perform on the day when Trump tariffs were a major news focus in early March 2025, and how did the stock market react?",
+  "source": "move:2025-03-03:Bitcoin",
+  "doc_type": "move"
+ },
+ {
+  "question": "What caused the S&P 500 to jump sharply in early November 2026 but then drop significantly the very next day, and how was this related to political events at that time?",
+  "source": "move:2026-11-04:S&P 500",
+  "doc_type": "move"
+ },
+ {
+  "question": "How did gold prices react on the day in early December 2023 when the Federal Reserve's policy news influenced market expectations?",
+  "source": "move:2023-12-04:Gold",
+  "doc_type": "move"
+ },
+ {
+  "question": "How did Ethereum's price react on the day when concerns about President Trump's tariffs dominated the news in late February 2025?",
+  "source": "move:2025-02-24:Ethereum",
+  "doc_type": "move"
+ },
+ {
+  "question": "Which sectors outperformed or underperformed the S&P 500 following the court ruling in early June 2023?",
+  "source": "sectors:2023-06-05",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed the S&P 500 following the global event in mid-August 2026, and which sectors lagged behind?",
+  "source": "sectors:2026-08-19",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed the S&P 500 following the federal government policy announcement in early July 2025?",
+  "source": "sectors:2025-07-10",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed the overall market during the federal government policy event in late September 2023?",
+  "source": "sectors:2023-09-21",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "How did different market sectors perform relative to the S&P 500 following the federal government policy announcement in early January 2024?",
+  "source": "sectors:2024-01-12",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed the S&P 500 following the federal government policy announcement in mid-October 2025?",
+  "source": "sectors:2025-10-12",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed the S&P 500 following the federal government policy announcement in mid-August 2025?",
+  "source": "sectors:2025-08-14",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "Which sectors outperformed or underperformed the S&P 500 around the early August 2025 federal government policy event?",
+  "source": "sectors:2025-08-01",
+  "doc_type": "sectors"
+ },
+ {
+  "question": "How did the stock market sectors perform relative to the S&P 500 on the day the FOMC cut interest rates in late October 2025?",
+  "source": "fomc:2025-10-29",
+  "doc_type": "fomc"
+ },
+ {
+  "question": "How did the stock market sectors and major assets react on the day the Fed cut interest rates in early November 2024?",
+  "source": "fomc:2024-11-07",
+  "doc_type": "fomc"
+ },
+ {
+  "question": "How did the stock market sectors perform relative to the S&P 500 on the day the Fed raised interest rates by half a percentage point in mid-December 2022?",
+  "source": "fomc:2022-12-14",
+  "doc_type": "fomc"
+ },
+ {
+  "question": "How did the stock market sectors and cryptocurrencies react on the day the Fed raised interest rates in early May 2023?",
+  "source": "fomc:2023-05-03",
+  "doc_type": "fomc"
+ },
+ {
+  "question": "When is Apple scheduled to release its earnings report in early August 2024?",
+  "source": "earnings:AAPL",
+  "doc_type": "earnings"
+ },
+ {
+  "question": "When is General Electric scheduled to release its earnings report in late July 2024?",
+  "source": "earnings:GE",
+  "doc_type": "earnings"
+ },
+ {
+  "question": "When is VST scheduled to release its earnings report in early August 2024?",
+  "source": "earnings:VST",
+  "doc_type": "earnings"
+ },
+ {
+  "question": "When is Netflix scheduled to release its earnings report in mid-July 2024?",
+  "source": "earnings:NFLX",
+  "doc_type": "earnings"
+ }
+]

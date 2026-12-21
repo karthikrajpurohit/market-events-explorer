@@ -124,7 +124,13 @@ def render():
             try:
                 hist.append({"q": question, "results": {m: ask(question, m) for m in modes}})
             except Exception as e:
-                st.error(f"The model call failed: {e}")
+                # Walk to the root exception: "Connection error." alone hides the real reason
+                # (certificate, proxy, a bad character in the API key...).
+                root, seen = e, set()
+                while (root.__cause__ or root.__context__) and id(root) not in seen:
+                    seen.add(id(root))
+                    root = root.__cause__ or root.__context__
+                st.error(f"The model call failed: {e}" + (f" (root cause: {type(root).__name__}: {root})" if root is not e else ""))
     for i, turn in enumerate(reversed(hist)):
         with st.chat_message("user"):
             st.write(turn["q"])
