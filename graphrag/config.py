@@ -36,6 +36,11 @@ def api_key() -> str:
             key = None
     if not key:
         raise RuntimeError("Set OPENROUTER_API_KEY (environment variable or .streamlit/secrets.toml).")
+    # A pasted key often carries a space, line break or quotes: in a header they make the request fail
+    # with "Connection error." before it leaves the machine.
+    key = key.strip().strip('"').strip("'").strip("<>").strip()
+    if not key.isascii() or any(c.isspace() for c in key):
+        raise RuntimeError("OPENROUTER_API_KEY contains a space, line break or non-ASCII character. Set it again.")
     return key
 
 
