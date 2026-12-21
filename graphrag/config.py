@@ -36,8 +36,8 @@ def get_llm(temperature: float = 0.0):
                       temperature=temperature, timeout=60, max_retries=2, max_tokens=1200)
 
 
-def get_embeddings():
+def get_embeddings(model: str | None = None):
     from langchain_openai import OpenAIEmbeddings
     # check_embedding_ctx_length=False sends raw strings (OpenRouter does not accept token arrays).
-    return OpenAIEmbeddings(model=EMBED_MODEL, base_url=OPENROUTER_BASE, api_key=api_key(),
+    return OpenAIEmbeddings(model=model or EMBED_MODEL, base_url=OPENROUTER_BASE, api_key=api_key(),
                             check_embedding_ctx_length=False, chunk_size=128)

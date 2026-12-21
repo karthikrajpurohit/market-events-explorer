@@ -94,12 +94,14 @@ def build_documents() -> list[Document]:
     return docs
 
 
-def chunk_documents(docs: list[Document]) -> list[Document]:
-    """Recursive split on line breaks first, so each headline stays whole; every chunk keeps its doc title."""
+def chunk_documents(docs: list[Document], chunk_size: int | None = None, chunk_overlap: int | None = None) -> list[Document]:
+    """Recursive split on line breaks first, so each headline stays whole; every chunk keeps its doc title.
+    chunk_size / chunk_overlap default to the values in config.py (eval/embed_chunk_grid.py varies them)."""
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     from .config import CHUNK_OVERLAP, CHUNK_SIZE
 
-    splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP,
+    splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size or CHUNK_SIZE,
+                                              chunk_overlap=CHUNK_OVERLAP if chunk_overlap is None else chunk_overlap,
                                               separators=["\n", ". ", "; ", " "])
     chunks = []
     for d in docs:
